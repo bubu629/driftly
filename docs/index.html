@@ -139,10 +139,10 @@
           <span id="pickQuota" class="muted"></span>
         </div>
         <div class="chips" id="moodChips">
-          <button class="pill active" data-mood="chat">💬 闲聊</button>
-          <button class="pill" data-mood="confess">🌙 树洞</button>
-          <button class="pill" data-mood="wish">⭐ 许愿</button>
-          <button class="pill" data-mood="music">🎵 分享</button>
+          <button class="pill active" data-mood="chat" data-i18n="mood_chat">💬 闲聊</button>
+          <button class="pill" data-mood="confess" data-i18n="mood_confess">🌙 树洞</button>
+          <button class="pill" data-mood="wish" data-i18n="mood_wish">⭐ 许愿</button>
+          <button class="pill" data-mood="music" data-i18n="mood_music">🎵 分享</button>
         </div>
         <textarea id="bottleInput" data-i18n-ph="throwPh" placeholder="写下此刻想说的话，扔进大海..."></textarea>
         <div class="chips" style="margin-top:10px;margin-bottom:0" id="bottleFilter">
@@ -243,9 +243,9 @@
       <input type="text" id="editNick" maxlength="20" style="margin:6px 0 12px" />
       <div class="muted" data-i18n="genderLabel">我的性别</div>
       <div class="chips" id="editGenderChips" style="margin-top:6px">
-        <button class="pill" data-g="male">♂ 男生</button>
-        <button class="pill" data-g="female">♀ 女生</button>
-        <button class="pill active" data-g="secret">🔒 保密</button>
+        <button class="pill" data-g="male" data-i18n="pMale">♂ 男生</button>
+        <button class="pill" data-g="female" data-i18n="pFemale">♀ 女生</button>
+        <button class="pill active" data-g="secret" data-i18n="pSecret">🔒 保密</button>
       </div>
       <div class="muted" data-i18n="avatarLabel">选择头像</div>
       <div class="emoji-grid" id="emojiGrid"></div>
@@ -262,8 +262,8 @@
       <h3 style="margin:0 0 6px;color:#fbbf24">👑 Driftly VIP</h3>
       <p class="muted" style="margin:0 0 14px" data-i18n="vipDesc">解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。</p>
       <div id="vipStatusText" class="muted" style="margin-bottom:12px"></div>
-      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_7d')">⭐ 50 Stars · 7 天体验</button>
-      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_30d')">⭐ 100 Stars · 30 天超值</button>
+      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_7d')" data-i18n="vip7">⭐ 50 Stars · 7 天体验</button>
+      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_30d')" data-i18n="vip30">⭐ 100 Stars · 30 天超值</button>
       <button class="btn ghost" onclick="closeModal('vipModal')" data-i18n="cancel">关闭</button>
     </div>
   </div>
@@ -318,7 +318,7 @@
         editProfile:"编辑个人资料", nickLabel:"匿名昵称", genderLabel:"我的性别", avatarLabel:"选择头像",
         cancel:"取消", save:"保存", vipDesc:"解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。",
         safetyTitle:"安全与举报", safetyDesc:"拉黑后双方将不再互相可见，也无法继续发消息。",
-        blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑"
+        blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑", mood_chat:"💬 闲聊", mood_confess:"🌙 树洞", mood_wish:"⭐ 许愿", mood_music:"🎵 分享", pMale:"♂ 男生", pFemale:"♀ 女生", pSecret:"🔒 保密", vip7:"⭐ 50 Stars · 7 天体验", vip30:"⭐ 100 Stars · 30 天超值", vipUnlimited:t("vipUnlimited"), vipFreeTip:t("vipFreeTip"), vipExpTip:"当前 VIP 有效期至："
       },
       en: {
         throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
@@ -333,7 +333,7 @@
         editProfile:"Edit Profile", nickLabel:"Nickname", genderLabel:"Gender", avatarLabel:"Avatar",
         cancel:"Cancel", save:"Save", vipDesc:"Unlock unlimited picks, shakes, and gender filtering.",
         safetyTitle:"Safety & Report", safetyDesc:"Blocked users can no longer see or message you.",
-        blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block"
+        blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block", mood_chat:"💬 Chat", mood_confess:"🌙 Secret", mood_wish:"⭐ Wish", mood_music:"🎵 Share", pMale:"♂ Male", pFemale:"♀ Female", pSecret:"🔒 Secret", vip7:"⭐ 50 Stars · 7 Days", vip30:"⭐ 100 Stars · 30 Days", vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
       }
     };
     let lang = localStorage.getItem("driftly_lang") || "zh";
@@ -367,7 +367,7 @@
 
     function renderQuota() {
       const vipLabel = ME.is_vip ? "👑 VIP 无限" : (lang === "zh" ? `今日剩余 ${ME.picks_left} 次` : `${ME.picks_left} left today`);
-      const shakeLabel = ME.is_vip ? "👑 VIP 无限摇一摇" : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
+      const shakeLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
       document.getElementById("pickQuota").textContent = vipLabel;
       document.getElementById("shakeQuota").textContent = shakeLabel;
       document.getElementById("profileBtn").textContent = ME.avatar_emoji;
@@ -433,7 +433,7 @@
     document.getElementById("vipBtn").onclick = () => {
       const st = document.getElementById("vipStatusText");
       st.textContent = ME.is_vip
-        ? `当前 VIP 有效期至：${new Date(ME.vip_until).toLocaleDateString()}`
+        ? t("vipExpTip") + new Date(ME.vip_until).toLocaleDateString()
         : "当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）";
       openModal("vipModal");
     };
@@ -509,7 +509,7 @@
       currentBottle = data.bottle;
       document.getElementById("pickedAuthor").textContent =
         `${data.bottle.avatar_emoji || "🌊"} ${data.bottle.nickname || "神秘旅人"} ${GENDER_ICON[data.bottle.gender] || ""}`;
-      document.getElementById("pickedMood").textContent = MOOD_MAP[data.bottle.mood] || "💬 闲聊";
+      document.getElementById("pickedMood").textContent = t("mood_" + (data.bottle.mood || "chat"));
       document.getElementById("pickedCity").textContent = data.bottle.city || "";
       document.getElementById("pickedText").textContent = data.bottle.content;
       document.getElementById("pickedBox").style.display = "block";
