@@ -124,6 +124,7 @@
     <div class="head-actions">
       <button class="pill gold" id="vipBtn">👑 VIP</button>
       <button class="pill" id="profileBtn">🌊</button>
+      <button class="pill" id="shareAppBtn" data-i18n="shareBtn">分享</button>
       <button class="pill" id="langBtn">EN</button>
     </div>
   </header>
@@ -326,7 +327,7 @@
         mood_chat:"💬 闲聊", mood_confess:"🌙 树洞", mood_wish:"⭐ 许愿", mood_music:"🎵 分享",
         pMale:"♂ 男生", pFemale:"♀ 女生", pSecret:"🔒 保密",
         vip7:"⭐ 50 Stars · 7 天体验", vip30:"⭐ 100 Stars · 30 天超值",
-        vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）", vipExpTip:"当前 VIP 有效期至："
+        shareBtn:"分享", shareText:"🌊 匿名漂流瓶 + 摇一摇偶遇，双向同意才解锁好友，快来试试 Driftly：", copiedTip:"分享链接已复制，快发给好友或群组吧！", vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）", vipExpTip:"当前 VIP 有效期至："
       },
       en: {
         throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
@@ -345,7 +346,7 @@
         mood_chat:"💬 Chat", mood_confess:"🌙 Secret", mood_wish:"⭐ Wish", mood_music:"🎵 Share",
         pMale:"♂ Male", pFemale:"♀ Female", pSecret:"🔒 Secret",
         vip7:"⭐ 50 Stars · 7 Days", vip30:"⭐ 100 Stars · 30 Days",
-        vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
+        shareBtn:"Share", shareText:"🌊 Anonymous drift bottles & shake-to-match in Telegram. Try Driftly:", copiedTip:"Share link copied! Paste it to a friend or group.", vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
       }
     };
 
@@ -370,6 +371,22 @@
       document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中";
       renderQuota();
     }
+
+
+    document.getElementById("shareAppBtn").onclick = async () => {
+      const appUrl = "https://t.me/driftlybot/app";
+      const text = t("shareText");
+      const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(appUrl) + "&text=" + encodeURIComponent(text);
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(tgShareUrl);
+        return;
+      }
+      if (navigator.share) {
+        try { await navigator.share({ title: "Driftly · 漂遇", text, url: appUrl }); return; } catch {}
+      }
+      try { await navigator.clipboard.writeText(text + " " + appUrl); } catch {}
+      alert(t("copiedTip") + "\n" + appUrl);
+    };
 
     document.getElementById("langBtn").onclick = () => {
       lang = lang === "zh" ? "en" : "zh";
