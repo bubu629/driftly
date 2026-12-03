@@ -48,7 +48,6 @@
     .btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
     .btn.ghost { background: #1e293b; color: var(--text); }
     .btn.danger { background: rgba(239,68,68,.15); color: #f87171; border: 1px solid rgba(239,68,68,.35); }
-    .btn:disabled { opacity: 0.5; }
     .row { display: flex; gap: 10px; margin-top: 10px; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .muted { color: var(--muted); font-size: 12px; }
@@ -82,7 +81,6 @@
     nav button.active { color: var(--accent); font-weight: 600; }
     nav button span.ic { font-size: 20px; }
     nav .nav-dot { position: absolute; top: 0; right: 22%; display: none; }
-    /* 弹窗与全屏聊天室 */
     .modal-mask {
       position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 60;
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -125,13 +123,12 @@
     <div class="brand">🌊 <span>Driftly</span> <span id="cityTag" class="muted"></span></div>
     <div class="head-actions">
       <button class="pill gold" id="vipBtn">👑 VIP</button>
-      <button class="pill" id="profileBtn">👤</button>
+      <button class="pill" id="profileBtn">🌊</button>
       <button class="pill" id="langBtn">EN</button>
     </div>
   </header>
 
   <main>
-    <!-- 1. 漂流瓶 -->
     <section id="tab-bottle" class="tab-panel active">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -149,7 +146,7 @@
           <span class="muted" style="line-height:26px" data-i18n="filterGender">筛选：</span>
           <button class="pill active" data-g="all" data-i18n="gAll">全部</button>
           <button class="pill" data-g="female" data-i18n="gFemale">♀ 女生 👑</button>
-          <button class="pill" data-g="male" data-g="male" data-i18n="gMale">♂ 男生 👑</button>
+          <button class="pill" data-g="male" data-i18n="gMale">♂ 男生 👑</button>
         </div>
         <div class="row">
           <button class="btn" id="throwBtn" data-i18n="throwBtn">扔出瓶子</button>
@@ -171,7 +168,6 @@
       </div>
     </section>
 
-    <!-- 2. 摇一摇 -->
     <section id="tab-shake" class="tab-panel">
       <div class="card shake-box">
         <div id="shakeQuota" class="muted" style="margin-bottom:8px"></div>
@@ -188,7 +184,6 @@
       </div>
     </section>
 
-    <!-- 3. 附近的人 -->
     <section id="tab-nearby" class="tab-panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;flex-wrap:wrap">
         <div class="chips" style="margin:0" id="nearbyFilter">
@@ -201,7 +196,6 @@
       <div id="nearbyList"></div>
     </section>
 
-    <!-- 4. 消息 -->
     <section id="tab-rooms" class="tab-panel">
       <div id="roomsList"></div>
     </section>
@@ -217,7 +211,6 @@
     </button>
   </nav>
 
-  <!-- 聊天室浮层 -->
   <div id="chatModal">
     <div class="chat-head">
       <button class="pill" id="closeChatBtn">←</button>
@@ -235,7 +228,6 @@
     </div>
   </div>
 
-  <!-- 个人资料弹窗 -->
   <div id="profileModal" class="modal-mask">
     <div class="modal-box">
       <h3 style="margin:0 0 12px" data-i18n="editProfile">编辑个人资料</h3>
@@ -256,7 +248,6 @@
     </div>
   </div>
 
-  <!-- VIP 开通弹窗 -->
   <div id="vipModal" class="modal-mask">
     <div class="modal-box">
       <h3 style="margin:0 0 6px;color:#fbbf24">👑 Driftly VIP</h3>
@@ -268,7 +259,6 @@
     </div>
   </div>
 
-  <!-- 拉黑/举报弹窗 -->
   <div id="safetyModal" class="modal-mask">
     <div class="modal-box">
       <h3 style="margin:0 0 10px" data-i18n="safetyTitle">安全与举报</h3>
@@ -281,21 +271,26 @@
 
   <script>
     const API = "https://driftly-api.zhangbanzhuan.workers.dev";
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    const EMOJIS = ["🐬","🦊","🦉","🐳","🦋","🌙","⭐","🌊","🍀","🐱"];
-    const MOOD_MAP = { chat:"💬 闲聊", confess:"🌙 树洞", wish:"⭐ 许愿", music:"🎵 分享" };
-    const GENDER_ICON = { male:"♂", female:"♀", secret:"" };
-
-    let guestId = localStorage.getItem("driftly_uid") || ("g_" + Math.random().toString(36).slice(2, 10));
-    localStorage.setItem("driftly_uid", guestId);
-    const tgUser = tg?.initDataUnsafe?.user;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
     const LS = {
       get: (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
       set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
     };
+
+    const EMOJIS = ["🐬","🦊","🦉","🐳","🦋","🌙","⭐","🌊","🍀","🐱"];
+    const GENDER_ICON = { male:"♂", female:"♀", secret:"" };
+
+    let guestId = "";
+    try {
+      guestId = localStorage.getItem("driftly_uid") || ("g_" + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem("driftly_uid", guestId);
+    } catch {
+      guestId = "g_" + Math.random().toString(36).slice(2, 10);
+    }
+
+    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
     const cachedProfile = LS.get("driftly_profile", {});
     let localReads = LS.get("driftly_reads", {});
     let localBlocks = LS.get("driftly_blocks", []);
@@ -303,9 +298,10 @@
     const ME = {
       id: tgUser ? String(tgUser.id) : guestId,
       nickname: cachedProfile.nickname || (tgUser ? (tgUser.first_name || "旅人") : ("旅人" + guestId.slice(-4))),
-      username: tgUser?.username || "",
-      avatar_emoji: cachedProfile.avatar_emoji || EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length],
+      username: tgUser && tgUser.username ? tgUser.username : "",
+      avatar_emoji: cachedProfile.avatar_emoji || EMOJIS[Math.abs(guestId.charCodeAt(2) || 0) % EMOJIS.length],
       gender: cachedProfile.gender || "secret",
+      city: cachedProfile.city || "",
       is_vip: false,
       vip_until: 0,
       picks_left: 3,
@@ -326,7 +322,11 @@
         editProfile:"编辑个人资料", nickLabel:"匿名昵称", genderLabel:"我的性别", avatarLabel:"选择头像",
         cancel:"取消", save:"保存", vipDesc:"解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。",
         safetyTitle:"安全与举报", safetyDesc:"拉黑后双方将不再互相可见，也无法继续发消息。",
-        blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑", mood_chat:"💬 闲聊", mood_confess:"🌙 树洞", mood_wish:"⭐ 许愿", mood_music:"🎵 分享", pMale:"♂ 男生", pFemale:"♀ 女生", pSecret:"🔒 保密", vip7:"⭐ 50 Stars · 7 天体验", vip30:"⭐ 100 Stars · 30 天超值", vipUnlimited:t("vipUnlimited"), vipFreeTip:t("vipFreeTip"), vipExpTip:"当前 VIP 有效期至："
+        blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑",
+        mood_chat:"💬 闲聊", mood_confess:"🌙 树洞", mood_wish:"⭐ 许愿", mood_music:"🎵 分享",
+        pMale:"♂ 男生", pFemale:"♀ 女生", pSecret:"🔒 保密",
+        vip7:"⭐ 50 Stars · 7 天体验", vip30:"⭐ 100 Stars · 30 天超值",
+        vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）", vipExpTip:"当前 VIP 有效期至："
       },
       en: {
         throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
@@ -341,12 +341,28 @@
         editProfile:"Edit Profile", nickLabel:"Nickname", genderLabel:"Gender", avatarLabel:"Avatar",
         cancel:"Cancel", save:"Save", vipDesc:"Unlock unlimited picks, shakes, and gender filtering.",
         safetyTitle:"Safety & Report", safetyDesc:"Blocked users can no longer see or message you.",
-        blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block", mood_chat:"💬 Chat", mood_confess:"🌙 Secret", mood_wish:"⭐ Wish", mood_music:"🎵 Share", pMale:"♂ Male", pFemale:"♀ Female", pSecret:"🔒 Secret", vip7:"⭐ 50 Stars · 7 Days", vip30:"⭐ 100 Stars · 30 Days", vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
+        blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block",
+        mood_chat:"💬 Chat", mood_confess:"🌙 Secret", mood_wish:"⭐ Wish", mood_music:"🎵 Share",
+        pMale:"♂ Male", pFemale:"♀ Female", pSecret:"🔒 Secret",
+        vip7:"⭐ 50 Stars · 7 Days", vip30:"⭐ 100 Stars · 30 Days",
+        vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
       }
     };
-    let lang = localStorage.getItem("driftly_lang") || "zh";
-    const t = k => I18N[lang][k] || k;
+
+    let lang = "zh";
+    try { lang = localStorage.getItem("driftly_lang") || "zh"; } catch {}
+    if (!I18N[lang]) lang = "zh";
+    const t = k => (I18N[lang] && I18N[lang][k]) || k;
     const esc = s => String(s || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    function renderQuota() {
+      const vipLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日剩余 ${ME.picks_left} 次` : `${ME.picks_left} left today`);
+      const shakeLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
+      document.getElementById("pickQuota").textContent = vipLabel;
+      document.getElementById("shakeQuota").textContent = shakeLabel;
+      document.getElementById("profileBtn").textContent = ME.avatar_emoji || "🌊";
+      document.getElementById("vipBtn").textContent = ME.is_vip ? "👑 VIP ✓" : "👑 VIP";
+    }
 
     function applyLang() {
       document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
@@ -354,9 +370,10 @@
       document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中";
       renderQuota();
     }
+
     document.getElementById("langBtn").onclick = () => {
       lang = lang === "zh" ? "en" : "zh";
-      localStorage.setItem("driftly_lang", lang);
+      try { localStorage.setItem("driftly_lang", lang); } catch {}
       applyLang();
     };
 
@@ -364,22 +381,17 @@
     window.closeModal = id => document.getElementById(id).classList.remove("open");
 
     async function api(path, method = "GET", body = null) {
-      const res = await fetch(API + path, {
-        method,
-        headers: { "Content-Type": "application/json", "X-User-Id": ME.id },
-        body: body ? JSON.stringify(body) : null
-      });
-      const data = await res.json().catch(() => ({}));
-      return { status: res.status, data };
-    }
-
-    function renderQuota() {
-      const vipLabel = ME.is_vip ? "👑 VIP 无限" : (lang === "zh" ? `今日剩余 ${ME.picks_left} 次` : `${ME.picks_left} left today`);
-      const shakeLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
-      document.getElementById("pickQuota").textContent = vipLabel;
-      document.getElementById("shakeQuota").textContent = shakeLabel;
-      document.getElementById("profileBtn").textContent = ME.avatar_emoji;
-      document.getElementById("vipBtn").textContent = ME.is_vip ? "👑 VIP ✓" : "👑 VIP";
+      try {
+        const res = await fetch(API + path, {
+          method,
+          headers: { "Content-Type": "application/json", "X-User-Id": ME.id },
+          body: body ? JSON.stringify(body) : null
+        });
+        const data = await res.json().catch(() => ({}));
+        return { status: res.status, data };
+      } catch (e) {
+        return { status: 0, data: { error: "网络异常" } };
+      }
     }
 
     function updateUnreadBadge(count) {
@@ -397,16 +409,15 @@
       const { data } = await api("/api/sync", "POST", {
         nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji
       });
-      if (data.profile) {
+      if (data && data.profile) {
         Object.assign(ME, data.profile);
         LS.set("driftly_profile", { nickname: ME.nickname, avatar_emoji: ME.avatar_emoji, gender: ME.gender, city: ME.city });
         if (ME.city && ME.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + ME.city;
         renderQuota();
       }
-      updateUnreadBadge(data.total_unread || 0);
+      updateUnreadBadge((data && data.total_unread) || 0);
     }
 
-    // 个人资料弹窗
     let selectedAvatar = ME.avatar_emoji, selectedGender = ME.gender;
     const emojiGrid = document.getElementById("emojiGrid");
     emojiGrid.innerHTML = EMOJIS.map(e => `<div class="emoji-opt" data-e="${e}">${e}</div>`).join("");
@@ -437,25 +448,21 @@
       LS.set("driftly_profile", { nickname, avatar_emoji: selectedAvatar, gender: selectedGender, city: ME.city });
       renderQuota();
       closeModal("profileModal");
-      tg?.HapticFeedback?.notificationOccurred("success");
     };
 
-    // VIP 弹窗与 Stars 支付
     document.getElementById("vipBtn").onclick = () => {
       const st = document.getElementById("vipStatusText");
-      st.textContent = ME.is_vip
-        ? t("vipExpTip") + new Date(ME.vip_until).toLocaleDateString()
-        : "当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）";
+      st.textContent = ME.is_vip ? (t("vipExpTip") + new Date(ME.vip_until).toLocaleDateString()) : t("vipFreeTip");
       openModal("vipModal");
     };
     window.buyVip = async plan => {
       const { data } = await api("/api/vip/invoice", "POST", { plan });
       if (!data.invoice_url) return alert(data.error || "支付暂不可用");
-      if (tg?.openInvoice) {
+      if (tg && tg.openInvoice) {
         tg.openInvoice(data.invoice_url, status => {
           if (status === "paid") {
             closeModal("vipModal");
-            setTimeout(syncMe, 1500);
+            setTimeout(() => syncMe(true), 1500);
             alert("🎉 VIP 开通成功！");
           }
         });
@@ -464,7 +471,6 @@
       }
     };
 
-    // 性别筛选通用绑定
     const filters = { bottle: "all", shake: "all", nearby: "all" };
     function bindGenderFilter(containerId, key, onChange) {
       document.getElementById(containerId).onclick = ev => {
@@ -481,7 +487,6 @@
     bindGenderFilter("shakeFilter", "shake");
     bindGenderFilter("nearbyFilter", "nearby", () => loadNearby());
 
-    // 心情标签选择
     let currentMood = "chat";
     document.getElementById("moodChips").onclick = ev => {
       const b = ev.target.closest("button");
@@ -490,7 +495,6 @@
       document.querySelectorAll("#moodChips button").forEach(x => x.classList.toggle("active", x.dataset.mood === currentMood));
     };
 
-    // Tab 切换
     document.querySelectorAll("nav button").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
@@ -502,14 +506,12 @@
       };
     });
 
-    // 1. 漂流瓶
     let currentBottle = null;
     document.getElementById("throwBtn").onclick = async () => {
       const inp = document.getElementById("bottleInput");
       if (!inp.value.trim()) return;
       await api("/api/bottles", "POST", { content: inp.value.trim(), mood: currentMood });
       inp.value = "";
-      tg?.HapticFeedback?.notificationOccurred("success");
       alert(t("thrown"));
     };
     document.getElementById("pickBtn").onclick = async () => {
@@ -524,7 +526,6 @@
       document.getElementById("pickedCity").textContent = data.bottle.city || "";
       document.getElementById("pickedText").textContent = data.bottle.content;
       document.getElementById("pickedBox").style.display = "block";
-      tg?.HapticFeedback?.impactOccurred("medium");
     };
     document.getElementById("dropBackBtn").onclick = () => {
       currentBottle = null;
@@ -541,14 +542,12 @@
       }
     };
 
-    // 2. 摇一摇
     let shaking = false;
     async function doShake() {
       if (shaking) return;
       shaking = true;
       const ic = document.getElementById("shakeIcon");
       ic.classList.add("shaking");
-      tg?.HapticFeedback?.impactOccurred("heavy");
       const { status, data } = await api("/api/shake", "POST", { gender: filters.shake });
       setTimeout(() => {
         ic.classList.remove("shaking");
@@ -574,12 +573,12 @@
       if (Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z) > 28 && document.getElementById("tab-shake").classList.contains("active")) doShake();
     });
 
-    // 3. 附近的人
     async function loadNearby() {
       const box = document.getElementById("nearbyList");
       const { data } = await api(`/api/nearby?gender=${filters.nearby}`);
-      if (!data.users?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noNearby")}</p>`; return; }
-      box.innerHTML = data.users.map(u => `
+      const users = (data.users || []).filter(u => !localBlocks.includes(u.tg_id));
+      if (!users.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noNearby")}</p>`; return; }
+      box.innerHTML = users.map(u => `
         <div class="user-item">
           <div style="display:flex;align-items:center;gap:10px">
             <div class="avatar">${u.avatar_emoji || "🌊"}</div>
@@ -594,7 +593,6 @@
       if (data.room_id) openChat(data.room_id);
     };
 
-    // 4. 聊天室列表（含单会话未读红点）
     async function loadRooms() {
       const box = document.getElementById("roomsList");
       const { data } = await api("/api/rooms");
@@ -619,21 +617,7 @@
         </div>`).join("");
     }
 
-    // 聊天室对话、换名片、拉黑与举报
     let activeRoom = null, activePeerId = null, pollTimer = null;
-    window.openChat = async roomId => {
-      activeRoom = roomId;
-      document.getElementById("chatModal").classList.add("open");
-      await fetchMessages(true);
-      clearInterval(pollTimer);
-      pollTimer = setInterval(fetchMessages, 3000);
-    };
-    document.getElementById("closeChatBtn").onclick = () => {
-      document.getElementById("chatModal").classList.remove("open");
-      clearInterval(pollTimer);
-      activeRoom = null; activePeerId = null;
-      loadRooms();
-    };
     function renderBubbles(list) {
       const body = document.getElementById("chatBody");
       body.innerHTML = list.map(m =>
@@ -648,11 +632,11 @@
       if (cached.length && force) renderBubbles(cached);
       const lastId = cached.length ? cached[cached.length - 1].id : 0;
       const { data } = await api(`/api/rooms/${activeRoom}/messages?after_id=${lastId}`);
-      activePeerId = data.peer?.tg_id || null;
+      activePeerId = data.peer ? data.peer.tg_id : null;
       document.getElementById("chatTitle").textContent =
-        `${data.peer?.avatar_emoji || "🌊"} ${data.peer?.nickname || ""} ${GENDER_ICON[data.peer?.gender] || ""}`;
+        `${(data.peer && data.peer.avatar_emoji) || "🌊"} ${(data.peer && data.peer.nickname) || ""} ${GENDER_ICON[(data.peer && data.peer.gender) || "secret"] || ""}`;
       const bar = document.getElementById("contactBar");
-      if (data.both_agreed && data.peer?.username) {
+      if (data.both_agreed && data.peer && data.peer.username) {
         bar.style.display = "flex";
         bar.innerHTML = `<span>🎉 @${esc(data.peer.username)}</span><button class="pill" style="background:var(--green);border:none" onclick="openTG('${data.peer.username}')">${t("addTG")}</button>`;
       } else if (data.my_agreed) {
@@ -671,9 +655,24 @@
       localReads[activeRoom] = Date.now();
       LS.set("driftly_reads", localReads);
     }
+
+    window.openChat = async roomId => {
+      activeRoom = roomId;
+      document.getElementById("chatModal").classList.add("open");
+      await fetchMessages(true);
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => fetchMessages(false), 3000);
+    };
+    document.getElementById("closeChatBtn").onclick = () => {
+      document.getElementById("chatModal").classList.remove("open");
+      clearInterval(pollTimer);
+      activeRoom = null; activePeerId = null;
+      loadRooms();
+    };
     window.openTG = u => {
       const link = "https://t.me/" + u;
-      tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank");
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, "_blank");
     };
     document.getElementById("sendMsgBtn").onclick = async () => {
       const inp = document.getElementById("msgInput");
@@ -682,13 +681,12 @@
       inp.value = "";
       const { status, data } = await api(`/api/rooms/${activeRoom}/messages`, "POST", { content: txt });
       if (status !== 200) return alert(data.error || "发送失败");
-      fetchMessages();
+      fetchMessages(true);
     };
     document.getElementById("shareContactBtn").onclick = async () => {
       if (!activeRoom) return;
       await api(`/api/rooms/${activeRoom}/share`, "POST");
-      tg?.HapticFeedback?.notificationOccurred("success");
-      fetchMessages();
+      fetchMessages(true);
     };
     document.getElementById("safetyBtn").onclick = () => { if (activePeerId) openModal("safetyModal"); };
     document.getElementById("doBlockBtn").onclick = async () => {
@@ -707,8 +705,8 @@
       alert("已举报并拉黑该用户");
     };
 
+    if (ME.city && ME.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + ME.city;
     applyLang();
-    if (cachedProfile.city && cachedProfile.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + cachedProfile.city;
     syncMe(true);
     setInterval(() => syncMe(false), 15000);
     document.addEventListener("visibilitychange", () => {
