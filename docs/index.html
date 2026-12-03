@@ -321,6 +321,11 @@
 
     const I18N = {
       zh: {
+        inviteTitle: "🎁 邀请好友，双方各得 +5 次",
+        inviteBtn: "复制专属邀请链接",
+        inviteCopied: "专属邀请链接已复制，发给好友即可各得 +5 次！",
+        inviteRewarded: "🎉 邀请奖励已到账，双方各获得 +5 次机会！",
+        invitedCountPrefix: "已成功邀请好友：",
         throwTitle:"🍾 扔一个漂流瓶", throwPh:"写下此刻想说的话，扔进大海...", throwBtn:"扔出瓶子", pickBtn:"捞一个瓶子",
         replyPh:"写一句回复开启匿名聊天...", dropBack:"扔回大海", replyBtn:"回复并开聊",
         filterGender:"筛选：", gAll:"全部", gFemale:"♀ 女生 👑", gMale:"♂ 男生 👑",
@@ -340,6 +345,11 @@
         shareBtn:"分享", shareText:"🌊 匿名漂流瓶 + 摇一摇偶遇，双向同意才解锁好友，快来试试 Driftly：", copiedTip:"分享链接已复制，快发给好友或群组吧！", vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）", vipExpTip:"当前 VIP 有效期至："
       },
       en: {
+        inviteTitle: "🎁 Invite Friends, Get +5 Each",
+        inviteBtn: "Copy Invite Link",
+        inviteCopied: "Invite link copied! Both you and your friend get +5 tries.",
+        inviteRewarded: "🎉 Referral bonus added: +5 tries for both of you!",
+        invitedCountPrefix: "Friends invited: ",
         throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
         replyPh:"Reply to start an anonymous chat...", dropBack:"Toss Back", replyBtn:"Reply & Chat",
         filterGender:"Filter:", gAll:"All", gFemale:"♀ Female 👑", gMale:"♂ Male 👑",
@@ -741,6 +751,38 @@
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) { syncMe(true); if (activeRoom) fetchMessages(true); }
     });
-  </script>
+  
+(function() {
+  const btn = document.getElementById("copyInviteBtn");
+  if (btn && !btn.dataset.boundInvite) {
+    btn.dataset.boundInvite = "1";
+    btn.onclick = async () => {
+      const uid = (typeof ME !== "undefined" && ME && ME.id) ? ME.id : "";
+      const link = "https://t.me/driftlybot/app?startapp=ref_" + encodeURIComponent(uid);
+      const shareText = (typeof t === "function") ? t("shareText") : "🌊 Driftly";
+      const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tgApp && typeof tgApp.openTelegramLink === "function") {
+        const tgUrl = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(shareText);
+        tgApp.openTelegramLink(tgUrl);
+        return;
+      }
+      try { await navigator.clipboard.writeText(link); } catch {}
+      alert(((typeof t === "function") ? t("inviteCopied") : "已复制") + "\n" + link);
+    };
+  }
+  const vipBtn = document.getElementById("vipBtn");
+  if (vipBtn && !vipBtn.dataset.boundStats) {
+    vipBtn.dataset.boundStats = "1";
+    vipBtn.addEventListener("click", () => {
+      const st = document.getElementById("inviteStats");
+      const cnt = (typeof invitedCount === "number") ? invitedCount : 0;
+      const prefix = (typeof t === "function") ? t("invitedCountPrefix") : "已成功邀请好友：";
+      if (st) st.textContent = prefix + cnt;
+    });
+  }
+  if (typeof applyLang === "function") applyLang();
+})();
+
+</script>
 </body>
 </html>
