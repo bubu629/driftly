@@ -8,7 +8,8 @@
   <style>
     :root {
       --bg: #0b0f17; --card: #131a26; --border: #232d3f;
-      --text: #e6edf3; --muted: #8b949e; --accent: #3b82f6; --green: #22c55e;
+      --text: #e6edf3; --muted: #8b949e; --accent: #3b82f6;
+      --green: #22c55e; --gold: #f59e0b; --red: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -17,14 +18,17 @@
     }
     header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #0f1520;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); background: #0f1520;
     }
-    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .head-actions { display: flex; align-items: center; gap: 6px; }
     .pill {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
     }
-    main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 80px; }
+    .pill.gold { background: rgba(245,158,11,.15); border-color: var(--gold); color: #fbbf24; font-weight: 600; }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 84px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     .card {
@@ -35,24 +39,36 @@
       width: 100%; background: #0b0f17; border: 1px solid var(--border); color: var(--text);
       border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
     }
-    textarea { min-height: 88px; resize: none; }
+    textarea { min-height: 82px; resize: none; }
     .btn {
       width: 100%; border: none; border-radius: 10px; padding: 11px 14px;
       font-size: 14px; font-weight: 600; color: #fff; background: var(--accent); cursor: pointer;
     }
     .btn.green { background: var(--green); }
+    .btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
     .btn.ghost { background: #1e293b; color: var(--text); }
+    .btn.danger { background: rgba(239,68,68,.15); color: #f87171; border: 1px solid rgba(239,68,68,.35); }
     .btn:disabled { opacity: 0.5; }
     .row { display: flex; gap: 10px; margin-top: 10px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .muted { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px;
+      background: #1e293b; color: #93c5fd; margin-left: 4px;
+    }
+    .red-dot {
+      background: var(--red); color: #fff; font-size: 10px; font-weight: 700;
+      min-width: 17px; height: 17px; line-height: 17px; text-align: center;
+      border-radius: 999px; padding: 0 5px;
+    }
     .user-item, .room-item {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 12px; background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; margin-bottom: 10px; cursor: pointer;
     }
-    .avatar { font-size: 26px; width: 42px; height: 42px; display: grid; place-items: center; background: #1c2536; border-radius: 50%; }
-    .shake-box { text-align: center; padding: 36px 16px; }
-    .shake-icon { font-size: 64px; display: inline-block; transition: transform .2s; }
+    .avatar { font-size: 24px; width: 42px; height: 42px; display: grid; place-items: center; background: #1c2536; border-radius: 50%; flex-shrink: 0; }
+    .shake-box { text-align: center; padding: 28px 16px; }
+    .shake-icon { font-size: 60px; display: inline-block; transition: transform .2s; }
     .shake-icon.shaking { animation: wiggle .4s infinite; }
     @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-18deg)} 75%{transform:rotate(18deg)} }
     nav {
@@ -60,20 +76,30 @@
       background: #0f1520; border-top: 1px solid var(--border); padding: 6px 0 10px;
     }
     nav button {
-      flex: 1; background: none; border: none; color: var(--muted);
+      position: relative; flex: 1; background: none; border: none; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; cursor: pointer;
     }
     nav button.active { color: var(--accent); font-weight: 600; }
     nav button span.ic { font-size: 20px; }
-    /* 聊天室全屏浮层 */
+    nav .nav-dot { position: absolute; top: 0; right: 22%; display: none; }
+    /* 弹窗与全屏聊天室 */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 360px; background: #131a26; border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
     #chatModal {
       position: fixed; inset: 0; background: var(--bg); z-index: 50;
       display: none; flex-direction: column;
     }
     #chatModal.open { display: flex; }
     .chat-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 14px; background: #0f1520; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 10px 12px; background: #0f1520; border-bottom: 1px solid var(--border);
     }
     .chat-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
     .bubble {
@@ -86,28 +112,54 @@
       background: #102a1d; border-bottom: 1px solid #1e4d35; padding: 8px 14px;
       font-size: 13px; display: flex; align-items: center; justify-content: space-between;
     }
+    .emoji-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
+    .emoji-opt {
+      font-size: 22px; padding: 8px; background: #0b0f17; border: 1px solid var(--border);
+      border-radius: 10px; text-align: center; cursor: pointer;
+    }
+    .emoji-opt.active { border-color: var(--accent); background: rgba(59,130,246,.2); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">🌊 <span>Driftly</span> <span id="cityTag" class="muted"></span></div>
-    <button class="pill" id="langBtn">EN</button>
+    <div class="head-actions">
+      <button class="pill gold" id="vipBtn">👑 VIP</button>
+      <button class="pill" id="profileBtn">👤</button>
+      <button class="pill" id="langBtn">EN</button>
+    </div>
   </header>
 
   <main>
     <!-- 1. 漂流瓶 -->
     <section id="tab-bottle" class="tab-panel active">
       <div class="card">
-        <div style="font-weight:600;margin-bottom:8px" data-i18n="throwTitle">🍾 扔一个漂流瓶</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b data-i18n="throwTitle">🍾 扔一个漂流瓶</b>
+          <span id="pickQuota" class="muted"></span>
+        </div>
+        <div class="chips" id="moodChips">
+          <button class="pill active" data-mood="chat">💬 闲聊</button>
+          <button class="pill" data-mood="confess">🌙 树洞</button>
+          <button class="pill" data-mood="wish">⭐ 许愿</button>
+          <button class="pill" data-mood="music">🎵 分享</button>
+        </div>
         <textarea id="bottleInput" data-i18n-ph="throwPh" placeholder="写下此刻想说的话，扔进大海..."></textarea>
+        <div class="chips" style="margin-top:10px;margin-bottom:0" id="bottleFilter">
+          <span class="muted" style="line-height:26px" data-i18n="filterGender">筛选：</span>
+          <button class="pill active" data-g="all" data-i18n="gAll">全部</button>
+          <button class="pill" data-g="female" data-i18n="gFemale">♀ 女生 👑</button>
+          <button class="pill" data-g="male" data-g="male" data-i18n="gMale">♂ 男生 👑</button>
+        </div>
         <div class="row">
           <button class="btn" id="throwBtn" data-i18n="throwBtn">扔出瓶子</button>
           <button class="btn green" id="pickBtn" data-i18n="pickBtn">捞一个瓶子</button>
         </div>
       </div>
+
       <div id="pickedBox" class="card" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <b id="pickedAuthor"></b>
+          <div><b id="pickedAuthor"></b><span id="pickedMood" class="badge"></span></div>
           <span id="pickedCity" class="muted"></span>
         </div>
         <div id="pickedText" style="font-size:15px;line-height:1.5;margin-bottom:12px"></div>
@@ -122,18 +174,28 @@
     <!-- 2. 摇一摇 -->
     <section id="tab-shake" class="tab-panel">
       <div class="card shake-box">
+        <div id="shakeQuota" class="muted" style="margin-bottom:8px"></div>
         <div id="shakeIcon" class="shake-icon">📱</div>
-        <h3 style="margin:12px 0 6px" data-i18n="shakeTitle">摇一摇偶遇有缘人</h3>
+        <h3 style="margin:10px 0 6px" data-i18n="shakeTitle">摇一摇偶遇有缘人</h3>
         <p class="muted" data-i18n="shakeDesc">晃动手机或点击下方按钮，匹配正在线上的陌生人</p>
-        <button class="btn" id="shakeBtn" style="margin-top:16px" data-i18n="shakeBtn">开始摇一摇</button>
+        <div class="chips" style="justify-content:center;margin-top:12px" id="shakeFilter">
+          <button class="pill active" data-g="all" data-i18n="gAll">全部</button>
+          <button class="pill" data-g="female" data-i18n="gFemale">♀ 女生 👑</button>
+          <button class="pill" data-g="male" data-i18n="gMale">♂ 男生 👑</button>
+        </div>
+        <button class="btn" id="shakeBtn" style="margin-top:8px" data-i18n="shakeBtn">开始摇一摇</button>
         <div id="shakeResult" style="margin-top:16px"></div>
       </div>
     </section>
 
     <!-- 3. 附近的人 -->
     <section id="tab-nearby" class="tab-panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <span class="muted" data-i18n="nearbyTip">基于模糊城市位置，保护真实隐私</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;flex-wrap:wrap">
+        <div class="chips" style="margin:0" id="nearbyFilter">
+          <button class="pill active" data-g="all" data-i18n="gAll">全部</button>
+          <button class="pill" data-g="female" data-i18n="gFemale">♀ 女生 👑</button>
+          <button class="pill" data-g="male" data-i18n="gMale">♂ 男生 👑</button>
+        </div>
         <button class="pill" id="refreshNearbyBtn" data-i18n="refresh">刷新</button>
       </div>
       <div id="nearbyList"></div>
@@ -149,15 +211,21 @@
     <button class="active" data-tab="bottle"><span class="ic">🌊</span><span data-i18n="navBottle">漂流瓶</span></button>
     <button data-tab="shake"><span class="ic">📱</span><span data-i18n="navShake">摇一摇</span></button>
     <button data-tab="nearby"><span class="ic">📍</span><span data-i18n="navNearby">附近</span></button>
-    <button data-tab="rooms"><span class="ic">💬</span><span data-i18n="navRooms">消息</span></button>
+    <button data-tab="rooms">
+      <span class="ic">💬</span><span data-i18n="navRooms">消息</span>
+      <span id="navUnread" class="red-dot nav-dot">0</span>
+    </button>
   </nav>
 
   <!-- 聊天室浮层 -->
   <div id="chatModal">
     <div class="chat-head">
-      <button class="pill" id="closeChatBtn">← <span data-i18n="back">返回</span></button>
-      <div style="font-weight:600" id="chatTitle">匿名聊天</div>
-      <button class="pill" id="shareContactBtn" data-i18n="exchange">🤝 换名片</button>
+      <button class="pill" id="closeChatBtn">←</button>
+      <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="chatTitle">匿名聊天</div>
+      <div style="display:flex;gap:6px">
+        <button class="pill" id="shareContactBtn" data-i18n="exchange">🤝 换名片</button>
+        <button class="pill" id="safetyBtn">⚠️</button>
+      </div>
     </div>
     <div id="contactBar" class="contact-bar" style="display:none"></div>
     <div id="chatBody" class="chat-body"></div>
@@ -167,61 +235,125 @@
     </div>
   </div>
 
+  <!-- 个人资料弹窗 -->
+  <div id="profileModal" class="modal-mask">
+    <div class="modal-box">
+      <h3 style="margin:0 0 12px" data-i18n="editProfile">编辑个人资料</h3>
+      <div class="muted" data-i18n="nickLabel">匿名昵称</div>
+      <input type="text" id="editNick" maxlength="20" style="margin:6px 0 12px" />
+      <div class="muted" data-i18n="genderLabel">我的性别</div>
+      <div class="chips" id="editGenderChips" style="margin-top:6px">
+        <button class="pill" data-g="male">♂ 男生</button>
+        <button class="pill" data-g="female">♀ 女生</button>
+        <button class="pill active" data-g="secret">🔒 保密</button>
+      </div>
+      <div class="muted" data-i18n="avatarLabel">选择头像</div>
+      <div class="emoji-grid" id="emojiGrid"></div>
+      <div class="row">
+        <button class="btn ghost" onclick="closeModal('profileModal')" data-i18n="cancel">取消</button>
+        <button class="btn green" id="saveProfileBtn" data-i18n="save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIP 开通弹窗 -->
+  <div id="vipModal" class="modal-mask">
+    <div class="modal-box">
+      <h3 style="margin:0 0 6px;color:#fbbf24">👑 Driftly VIP</h3>
+      <p class="muted" style="margin:0 0 14px" data-i18n="vipDesc">解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。</p>
+      <div id="vipStatusText" class="muted" style="margin-bottom:12px"></div>
+      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_7d')">⭐ 50 Stars · 7 天体验</button>
+      <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_30d')">⭐ 100 Stars · 30 天超值</button>
+      <button class="btn ghost" onclick="closeModal('vipModal')" data-i18n="cancel">关闭</button>
+    </div>
+  </div>
+
+  <!-- 拉黑/举报弹窗 -->
+  <div id="safetyModal" class="modal-mask">
+    <div class="modal-box">
+      <h3 style="margin:0 0 10px" data-i18n="safetyTitle">安全与举报</h3>
+      <p class="muted" style="margin:0 0 12px" data-i18n="safetyDesc">拉黑后双方将不再互相可见，也无法继续发消息。</p>
+      <button class="btn danger" style="margin-bottom:10px" id="doBlockBtn" data-i18n="blockBtn">🚫 拉黑对方</button>
+      <button class="btn danger" style="margin-bottom:10px" id="doReportBtn" data-i18n="reportBtn">🚨 举报并拉黑</button>
+      <button class="btn ghost" onclick="closeModal('safetyModal')" data-i18n="cancel">取消</button>
+    </div>
+  </div>
+
   <script>
     const API = "https://driftly-api.zhangbanzhuan.workers.dev";
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
     const EMOJIS = ["🐬","🦊","🦉","🐳","🦋","🌙","⭐","🌊","🍀","🐱"];
+    const MOOD_MAP = { chat:"💬 闲聊", confess:"🌙 树洞", wish:"⭐ 许愿", music:"🎵 分享" };
+    const GENDER_ICON = { male:"♂", female:"♀", secret:"" };
+
     let guestId = localStorage.getItem("driftly_uid") || ("g_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("driftly_uid", guestId);
-
     const tgUser = tg?.initDataUnsafe?.user;
+
     const ME = {
       id: tgUser ? String(tgUser.id) : guestId,
       nickname: tgUser ? (tgUser.first_name || "旅人") : ("旅人" + guestId.slice(-4)),
       username: tgUser?.username || "",
-      avatar_emoji: EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length]
+      avatar_emoji: EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length],
+      gender: "secret",
+      is_vip: false,
+      vip_until: 0,
+      picks_left: 3,
+      shakes_left: 3
     };
 
     const I18N = {
       zh: {
         throwTitle:"🍾 扔一个漂流瓶", throwPh:"写下此刻想说的话，扔进大海...", throwBtn:"扔出瓶子", pickBtn:"捞一个瓶子",
         replyPh:"写一句回复开启匿名聊天...", dropBack:"扔回大海", replyBtn:"回复并开聊",
+        filterGender:"筛选：", gAll:"全部", gFemale:"♀ 女生 👑", gMale:"♂ 男生 👑",
         shakeTitle:"摇一摇偶遇有缘人", shakeDesc:"晃动手机或点击下方按钮，匹配正在线上的陌生人", shakeBtn:"开始摇一摇",
-        nearbyTip:"基于模糊城市位置，保护真实隐私", refresh:"刷新",
-        navBottle:"漂流瓶", navShake:"摇一摇", navNearby:"附近", navRooms:"消息",
-        back:"返回", exchange:"🤝 换名片", msgPh:"输入消息...", send:"发送",
-        sayHi:"打招呼", emptyBottle:"海面暂时空空的，先扔一个吧！", thrown:"瓶子已漂向大海 🌊",
-        noNearby:"附近暂时没有其他人，快邀请朋友体验吧", noRooms:"还没有聊天记录，去捞个瓶子或摇一摇吧",
-        agreedWait:"已同意，等待对方确认", addTG:"加对方 Telegram 好友"
+        refresh:"刷新", navBottle:"漂流瓶", navShake:"摇一摇", navNearby:"附近", navRooms:"消息",
+        exchange:"🤝 换名片", msgPh:"输入消息...", send:"发送", sayHi:"打招呼",
+        emptyBottle:"海面暂时空空的，先扔一个吧！", thrown:"瓶子已漂向大海 🌊",
+        noNearby:"附近暂时没有符合条件的人", noRooms:"还没有聊天记录，去捞个瓶子或摇一摇吧",
+        agreedWait:"已同意，等待对方确认", addTG:"加对方 Telegram 好友",
+        editProfile:"编辑个人资料", nickLabel:"匿名昵称", genderLabel:"我的性别", avatarLabel:"选择头像",
+        cancel:"取消", save:"保存", vipDesc:"解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。",
+        safetyTitle:"安全与举报", safetyDesc:"拉黑后双方将不再互相可见，也无法继续发消息。",
+        blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑"
       },
       en: {
         throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
         replyPh:"Reply to start an anonymous chat...", dropBack:"Toss Back", replyBtn:"Reply & Chat",
-        shakeTitle:"Shake to Meet Someone", shakeDesc:"Shake your phone or tap below to match with someone online", shakeBtn:"Shake Now",
-        nearbyTip:"Fuzzy city-level location for privacy", refresh:"Refresh",
-        navBottle:"Drift", navShake:"Shake", navNearby:"Nearby", navRooms:"Chats",
-        back:"Back", exchange:"🤝 Add Friend", msgPh:"Type a message...", send:"Send",
-        sayHi:"Say Hi", emptyBottle:"The sea is quiet. Throw the first bottle!", thrown:"Bottle tossed into the sea 🌊",
-        noNearby:"No one nearby yet.", noRooms:"No chats yet. Pick a bottle or shake!",
-        agreedWait:"Requested, waiting for peer", addTG:"Open Telegram Profile"
+        filterGender:"Filter:", gAll:"All", gFemale:"♀ Female 👑", gMale:"♂ Male 👑",
+        shakeTitle:"Shake to Meet Someone", shakeDesc:"Shake your phone or tap below to match online", shakeBtn:"Shake Now",
+        refresh:"Refresh", navBottle:"Drift", navShake:"Shake", navNearby:"Nearby", navRooms:"Chats",
+        exchange:"🤝 Add", msgPh:"Type a message...", send:"Send", sayHi:"Say Hi",
+        emptyBottle:"The sea is quiet. Throw the first bottle!", thrown:"Bottle tossed into the sea 🌊",
+        noNearby:"No matching people nearby yet.", noRooms:"No chats yet. Pick a bottle or shake!",
+        agreedWait:"Requested, waiting for peer", addTG:"Open Telegram Profile",
+        editProfile:"Edit Profile", nickLabel:"Nickname", genderLabel:"Gender", avatarLabel:"Avatar",
+        cancel:"Cancel", save:"Save", vipDesc:"Unlock unlimited picks, shakes, and gender filtering.",
+        safetyTitle:"Safety & Report", safetyDesc:"Blocked users can no longer see or message you.",
+        blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block"
       }
     };
     let lang = localStorage.getItem("driftly_lang") || "zh";
     const t = k => I18N[lang][k] || k;
+    const esc = s => String(s || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     function applyLang() {
       document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
       document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
       document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中";
+      renderQuota();
     }
     document.getElementById("langBtn").onclick = () => {
       lang = lang === "zh" ? "en" : "zh";
       localStorage.setItem("driftly_lang", lang);
       applyLang();
     };
-    applyLang();
+
+    window.openModal = id => document.getElementById(id).classList.add("open");
+    window.closeModal = id => document.getElementById(id).classList.remove("open");
 
     async function api(path, method = "GET", body = null) {
       const res = await fetch(API + path, {
@@ -229,12 +361,123 @@
         headers: { "Content-Type": "application/json", "X-User-Id": ME.id },
         body: body ? JSON.stringify(body) : null
       });
-      return res.json();
+      const data = await res.json().catch(() => ({}));
+      return { status: res.status, data };
     }
 
-    // 启动同步用户信息与模糊位置
-    api("/api/sync", "POST", { nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji })
-      .then(d => { if (d.city && d.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + d.city; });
+    function renderQuota() {
+      const vipLabel = ME.is_vip ? "👑 VIP 无限" : (lang === "zh" ? `今日剩余 ${ME.picks_left} 次` : `${ME.picks_left} left today`);
+      const shakeLabel = ME.is_vip ? "👑 VIP 无限摇一摇" : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
+      document.getElementById("pickQuota").textContent = vipLabel;
+      document.getElementById("shakeQuota").textContent = shakeLabel;
+      document.getElementById("profileBtn").textContent = ME.avatar_emoji;
+      document.getElementById("vipBtn").textContent = ME.is_vip ? "👑 VIP ✓" : "👑 VIP";
+    }
+
+    function updateUnreadBadge(count) {
+      const dot = document.getElementById("navUnread");
+      if (count > 0) {
+        dot.style.display = "block";
+        dot.textContent = count > 99 ? "99+" : count;
+      } else {
+        dot.style.display = "none";
+      }
+    }
+
+    async function syncMe() {
+      const { data } = await api("/api/sync", "POST", {
+        nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji
+      });
+      if (data.profile) {
+        Object.assign(ME, data.profile);
+        if (ME.city && ME.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + ME.city;
+        renderQuota();
+      }
+      updateUnreadBadge(data.total_unread || 0);
+    }
+
+    // 个人资料弹窗
+    let selectedAvatar = ME.avatar_emoji, selectedGender = ME.gender;
+    const emojiGrid = document.getElementById("emojiGrid");
+    emojiGrid.innerHTML = EMOJIS.map(e => `<div class="emoji-opt" data-e="${e}">${e}</div>`).join("");
+    emojiGrid.onclick = ev => {
+      const el = ev.target.closest(".emoji-opt");
+      if (!el) return;
+      selectedAvatar = el.dataset.e;
+      emojiGrid.querySelectorAll(".emoji-opt").forEach(x => x.classList.toggle("active", x.dataset.e === selectedAvatar));
+    };
+    document.getElementById("editGenderChips").onclick = ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      selectedGender = b.dataset.g;
+      document.querySelectorAll("#editGenderChips button").forEach(x => x.classList.toggle("active", x.dataset.g === selectedGender));
+    };
+    document.getElementById("profileBtn").onclick = () => {
+      document.getElementById("editNick").value = ME.nickname;
+      selectedAvatar = ME.avatar_emoji;
+      selectedGender = ME.gender || "secret";
+      emojiGrid.querySelectorAll(".emoji-opt").forEach(x => x.classList.toggle("active", x.dataset.e === selectedAvatar));
+      document.querySelectorAll("#editGenderChips button").forEach(x => x.classList.toggle("active", x.dataset.g === selectedGender));
+      openModal("profileModal");
+    };
+    document.getElementById("saveProfileBtn").onclick = async () => {
+      const nickname = document.getElementById("editNick").value.trim() || ME.nickname;
+      await api("/api/profile", "POST", { nickname, avatar_emoji: selectedAvatar, gender: selectedGender });
+      ME.nickname = nickname; ME.avatar_emoji = selectedAvatar; ME.gender = selectedGender;
+      renderQuota();
+      closeModal("profileModal");
+      tg?.HapticFeedback?.notificationOccurred("success");
+    };
+
+    // VIP 弹窗与 Stars 支付
+    document.getElementById("vipBtn").onclick = () => {
+      const st = document.getElementById("vipStatusText");
+      st.textContent = ME.is_vip
+        ? `当前 VIP 有效期至：${new Date(ME.vip_until).toLocaleDateString()}`
+        : "当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）";
+      openModal("vipModal");
+    };
+    window.buyVip = async plan => {
+      const { data } = await api("/api/vip/invoice", "POST", { plan });
+      if (!data.invoice_url) return alert(data.error || "支付暂不可用");
+      if (tg?.openInvoice) {
+        tg.openInvoice(data.invoice_url, status => {
+          if (status === "paid") {
+            closeModal("vipModal");
+            setTimeout(syncMe, 1500);
+            alert("🎉 VIP 开通成功！");
+          }
+        });
+      } else {
+        window.open(data.invoice_url, "_blank");
+      }
+    };
+
+    // 性别筛选通用绑定
+    const filters = { bottle: "all", shake: "all", nearby: "all" };
+    function bindGenderFilter(containerId, key, onChange) {
+      document.getElementById(containerId).onclick = ev => {
+        const b = ev.target.closest("button");
+        if (!b) return;
+        const g = b.dataset.g;
+        if (g !== "all" && !ME.is_vip) { openModal("vipModal"); return; }
+        filters[key] = g;
+        document.querySelectorAll(`#${containerId} button`).forEach(x => x.classList.toggle("active", x.dataset.g === g));
+        if (onChange) onChange();
+      };
+    }
+    bindGenderFilter("bottleFilter", "bottle");
+    bindGenderFilter("shakeFilter", "shake");
+    bindGenderFilter("nearbyFilter", "nearby", () => loadNearby());
+
+    // 心情标签选择
+    let currentMood = "chat";
+    document.getElementById("moodChips").onclick = ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      currentMood = b.dataset.mood;
+      document.querySelectorAll("#moodChips button").forEach(x => x.classList.toggle("active", x.dataset.mood === currentMood));
+    };
 
     // Tab 切换
     document.querySelectorAll("nav button").forEach(btn => {
@@ -248,45 +491,46 @@
       };
     });
 
-    // 1. 漂流瓶逻辑
+    // 1. 漂流瓶
     let currentBottle = null;
     document.getElementById("throwBtn").onclick = async () => {
       const inp = document.getElementById("bottleInput");
       if (!inp.value.trim()) return;
-      await api("/api/bottles", "POST", { content: inp.value.trim() });
+      await api("/api/bottles", "POST", { content: inp.value.trim(), mood: currentMood });
       inp.value = "";
       tg?.HapticFeedback?.notificationOccurred("success");
       alert(t("thrown"));
     };
-
     document.getElementById("pickBtn").onclick = async () => {
-      const d = await api("/api/bottles/pick");
-      if (!d.bottle) return alert(t("emptyBottle"));
-      currentBottle = d.bottle;
-      document.getElementById("pickedAuthor").textContent = (d.bottle.avatar_emoji || "🌊") + " " + (d.bottle.nickname || "神秘旅人");
-      document.getElementById("pickedCity").textContent = d.bottle.city || "";
-      document.getElementById("pickedText").textContent = d.bottle.content;
+      const { status, data } = await api(`/api/bottles/pick?gender=${filters.bottle}`);
+      if (status === 402) { openModal("vipModal"); return; }
+      if (data.picks_left != null) { ME.picks_left = data.picks_left; renderQuota(); }
+      if (!data.bottle) return alert(t("emptyBottle"));
+      currentBottle = data.bottle;
+      document.getElementById("pickedAuthor").textContent =
+        `${data.bottle.avatar_emoji || "🌊"} ${data.bottle.nickname || "神秘旅人"} ${GENDER_ICON[data.bottle.gender] || ""}`;
+      document.getElementById("pickedMood").textContent = MOOD_MAP[data.bottle.mood] || "💬 闲聊";
+      document.getElementById("pickedCity").textContent = data.bottle.city || "";
+      document.getElementById("pickedText").textContent = data.bottle.content;
       document.getElementById("pickedBox").style.display = "block";
       tg?.HapticFeedback?.impactOccurred("medium");
     };
-
     document.getElementById("dropBackBtn").onclick = () => {
       currentBottle = null;
       document.getElementById("pickedBox").style.display = "none";
     };
-
     document.getElementById("replyBtn").onclick = async () => {
       if (!currentBottle) return;
       const reply = document.getElementById("replyInput").value.trim();
-      const d = await api("/api/bottles/reply", "POST", { bottle_id: currentBottle.id, reply });
-      if (d.room_id) {
+      const { data } = await api("/api/bottles/reply", "POST", { bottle_id: currentBottle.id, reply });
+      if (data.room_id) {
         document.getElementById("replyInput").value = "";
         document.getElementById("pickedBox").style.display = "none";
-        openChat(d.room_id);
+        openChat(data.room_id);
       }
     };
 
-    // 2. 摇一摇逻辑
+    // 2. 摇一摇
     let shaking = false;
     async function doShake() {
       if (shaking) return;
@@ -294,73 +538,74 @@
       const ic = document.getElementById("shakeIcon");
       ic.classList.add("shaking");
       tg?.HapticFeedback?.impactOccurred("heavy");
-      const d = await api("/api/shake", "POST");
+      const { status, data } = await api("/api/shake", "POST", { gender: filters.shake });
       setTimeout(() => {
         ic.classList.remove("shaking");
         shaking = false;
+        if (status === 402) { openModal("vipModal"); return; }
+        if (data.shakes_left != null) { ME.shakes_left = data.shakes_left; renderQuota(); }
         const box = document.getElementById("shakeResult");
-        if (!d.matched) {
-          box.innerHTML = `<p class="muted">${t("noNearby")}</p>`;
-          return;
-        }
+        if (!data.matched) { box.innerHTML = `<p class="muted">${t("noNearby")}</p>`; return; }
         box.innerHTML = `
-          <div class="user-item" onclick="openChat('${d.room_id}')">
+          <div class="user-item" onclick="openChat('${data.room_id}')">
             <div style="display:flex;align-items:center;gap:10px">
-              <div class="avatar">${d.matched.avatar_emoji || "🌊"}</div>
-              <div style="text-align:left"><b>${d.matched.nickname}</b><div class="muted">${d.matched.city || ""}</div></div>
+              <div class="avatar">${data.matched.avatar_emoji || "🌊"}</div>
+              <div style="text-align:left"><b>${esc(data.matched.nickname)} ${GENDER_ICON[data.matched.gender] || ""}</b><div class="muted">${esc(data.matched.city)}</div></div>
             </div>
             <button class="pill" style="background:var(--green);border:none">${t("sayHi")}</button>
           </div>`;
-      }, 700);
+      }, 650);
     }
     document.getElementById("shakeBtn").onclick = doShake;
     window.addEventListener("devicemotion", e => {
       const acc = e.accelerationIncludingGravity;
       if (!acc) return;
-      if (Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z) > 28 && document.getElementById("tab-shake").classList.contains("active")) {
-        doShake();
-      }
+      if (Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z) > 28 && document.getElementById("tab-shake").classList.contains("active")) doShake();
     });
 
     // 3. 附近的人
     async function loadNearby() {
       const box = document.getElementById("nearbyList");
-      const d = await api("/api/nearby");
-      if (!d.users?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noNearby")}</p>`; return; }
-      box.innerHTML = d.users.map(u => `
+      const { data } = await api(`/api/nearby?gender=${filters.nearby}`);
+      if (!data.users?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noNearby")}</p>`; return; }
+      box.innerHTML = data.users.map(u => `
         <div class="user-item">
           <div style="display:flex;align-items:center;gap:10px">
             <div class="avatar">${u.avatar_emoji || "🌊"}</div>
-            <div><b>${u.nickname}</b><div class="muted">${u.city || ""} ${u.distance_km ? "· " + u.distance_km + "km" : ""}</div></div>
+            <div><b>${esc(u.nickname)} ${GENDER_ICON[u.gender] || ""}</b><div class="muted">${esc(u.city)} ${u.distance_km ? "· " + u.distance_km + "km" : ""}</div></div>
           </div>
           <button class="pill" style="background:var(--accent);border:none" onclick="startNearbyChat('${u.tg_id}')">${t("sayHi")}</button>
         </div>`).join("");
     }
     document.getElementById("refreshNearbyBtn").onclick = loadNearby;
     window.startNearbyChat = async target_id => {
-      const d = await api("/api/rooms/open", "POST", { target_id });
-      if (d.room_id) openChat(d.room_id);
+      const { data } = await api("/api/rooms/open", "POST", { target_id });
+      if (data.room_id) openChat(data.room_id);
     };
 
-    // 4. 聊天室列表与对话
+    // 4. 聊天室列表（含单会话未读红点）
     async function loadRooms() {
       const box = document.getElementById("roomsList");
-      const d = await api("/api/rooms");
-      if (!d.rooms?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noRooms")}</p>`; return; }
-      box.innerHTML = d.rooms.map(r => `
+      const { data } = await api("/api/rooms");
+      const rooms = data.rooms || [];
+      const total = rooms.reduce((s, r) => s + (r.unread_count || 0), 0);
+      updateUnreadBadge(total);
+      if (!rooms.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noRooms")}</p>`; return; }
+      box.innerHTML = rooms.map(r => `
         <div class="room-item" onclick="openChat('${r.id}')">
           <div style="display:flex;align-items:center;gap:10px;overflow:hidden">
             <div class="avatar">${r.peer_avatar || "🌊"}</div>
             <div style="overflow:hidden">
-              <b>${r.peer_name || "神秘旅人"}</b>
-              <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px">${r.last_msg || "..."}</div>
+              <b>${esc(r.peer_name || "神秘旅人")} ${GENDER_ICON[r.peer_gender] || ""}</b>
+              <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">${esc(r.last_msg || "...")}</div>
             </div>
           </div>
-          <span class="muted">›</span>
+          ${r.unread_count > 0 ? `<span class="red-dot">${r.unread_count}</span>` : `<span class="muted">›</span>`}
         </div>`).join("");
     }
 
-    let activeRoom = null, pollTimer = null;
+    // 聊天室对话、换名片、拉黑与举报
+    let activeRoom = null, activePeerId = null, pollTimer = null;
     window.openChat = async roomId => {
       activeRoom = roomId;
       document.getElementById("chatModal").classList.add("open");
@@ -368,55 +613,71 @@
       clearInterval(pollTimer);
       pollTimer = setInterval(fetchMessages, 3000);
     };
-
     document.getElementById("closeChatBtn").onclick = () => {
       document.getElementById("chatModal").classList.remove("open");
       clearInterval(pollTimer);
-      activeRoom = null;
+      activeRoom = null; activePeerId = null;
       loadRooms();
     };
-
     async function fetchMessages() {
       if (!activeRoom) return;
-      const d = await api(`/api/rooms/${activeRoom}/messages`);
-      document.getElementById("chatTitle").textContent = (d.peer?.avatar_emoji || "🌊") + " " + (d.peer?.nickname || "");
+      const { data } = await api(`/api/rooms/${activeRoom}/messages`);
+      activePeerId = data.peer?.tg_id || null;
+      document.getElementById("chatTitle").textContent =
+        `${data.peer?.avatar_emoji || "🌊"} ${data.peer?.nickname || ""} ${GENDER_ICON[data.peer?.gender] || ""}`;
       const bar = document.getElementById("contactBar");
-      if (d.both_agreed && d.peer?.username) {
+      if (data.both_agreed && data.peer?.username) {
         bar.style.display = "flex";
-        bar.innerHTML = `<span>🎉 @${d.peer.username}</span><button class="pill" style="background:var(--green);border:none" onclick="openTG('${d.peer.username}')">${t("addTG")}</button>`;
-      } else if (d.my_agreed) {
+        bar.innerHTML = `<span>🎉 @${esc(data.peer.username)}</span><button class="pill" style="background:var(--green);border:none" onclick="openTG('${data.peer.username}')">${t("addTG")}</button>`;
+      } else if (data.my_agreed) {
         bar.style.display = "flex";
         bar.innerHTML = `<span class="muted">⏳ ${t("agreedWait")}</span>`;
       } else {
         bar.style.display = "none";
       }
       const body = document.getElementById("chatBody");
-      body.innerHTML = (d.messages || []).map(m =>
-        `<div class="bubble ${m.sender_id === ME.id ? "me" : "peer"}">${m.content.replace(/</g, "&lt;")}</div>`
+      body.innerHTML = (data.messages || []).map(m =>
+        `<div class="bubble ${m.sender_id === ME.id ? "me" : "peer"}">${esc(m.content)}</div>`
       ).join("");
       body.scrollTop = body.scrollHeight;
     }
-
-    window.openTG = username => {
-      const link = "https://t.me/" + username;
+    window.openTG = u => {
+      const link = "https://t.me/" + u;
       tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank");
     };
-
     document.getElementById("sendMsgBtn").onclick = async () => {
       const inp = document.getElementById("msgInput");
       if (!inp.value.trim() || !activeRoom) return;
       const txt = inp.value.trim();
       inp.value = "";
-      await api(`/api/rooms/${activeRoom}/messages`, "POST", { content: txt });
+      const { status, data } = await api(`/api/rooms/${activeRoom}/messages`, "POST", { content: txt });
+      if (status !== 200) return alert(data.error || "发送失败");
       fetchMessages();
     };
-
     document.getElementById("shareContactBtn").onclick = async () => {
       if (!activeRoom) return;
       await api(`/api/rooms/${activeRoom}/share`, "POST");
       tg?.HapticFeedback?.notificationOccurred("success");
       fetchMessages();
     };
+    document.getElementById("safetyBtn").onclick = () => { if (activePeerId) openModal("safetyModal"); };
+    document.getElementById("doBlockBtn").onclick = async () => {
+      if (!activePeerId) return;
+      await api("/api/block", "POST", { target_id: activePeerId });
+      closeModal("safetyModal");
+      document.getElementById("closeChatBtn").click();
+    };
+    document.getElementById("doReportBtn").onclick = async () => {
+      if (!activePeerId) return;
+      await api("/api/report", "POST", { target_id: activePeerId, reason: "用户举报" });
+      closeModal("safetyModal");
+      document.getElementById("closeChatBtn").click();
+      alert("已举报并拉黑该用户");
+    };
+
+    applyLang();
+    syncMe();
+    setInterval(syncMe, 15000);
   </script>
 </body>
 </html>
