@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Driftly · 漂遇</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #131a26; --border: #232d3f;
+      --text: #e6edf3; --muted: #8b949e; --accent: #3b82f6; --green: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #0f1520;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 80px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    textarea, input[type="text"] {
+      width: 100%; background: #0b0f17; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    textarea { min-height: 88px; resize: none; }
+    .btn {
+      width: 100%; border: none; border-radius: 10px; padding: 11px 14px;
+      font-size: 14px; font-weight: 600; color: #fff; background: var(--accent); cursor: pointer;
+    }
+    .btn.green { background: var(--green); }
+    .btn.ghost { background: #1e293b; color: var(--text); }
+    .btn:disabled { opacity: 0.5; }
+    .row { display: flex; gap: 10px; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .user-item, .room-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 10px; cursor: pointer;
+    }
+    .avatar { font-size: 26px; width: 42px; height: 42px; display: grid; place-items: center; background: #1c2536; border-radius: 50%; }
+    .shake-box { text-align: center; padding: 36px 16px; }
+    .shake-icon { font-size: 64px; display: inline-block; transition: transform .2s; }
+    .shake-icon.shaking { animation: wiggle .4s infinite; }
+    @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-18deg)} 75%{transform:rotate(18deg)} }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; display: flex;
+      background: #0f1520; border-top: 1px solid var(--border); padding: 6px 0 10px;
+    }
+    nav button {
+      flex: 1; background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; cursor: pointer;
+    }
+    nav button.active { color: var(--accent); font-weight: 600; }
+    nav button span.ic { font-size: 20px; }
+    /* 聊天室全屏浮层 */
+    #chatModal {
+      position: fixed; inset: 0; background: var(--bg); z-index: 50;
+      display: none; flex-direction: column;
+    }
+    #chatModal.open { display: flex; }
+    .chat-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: #0f1520; border-bottom: 1px solid var(--border);
+    }
+    .chat-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .bubble {
+      max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; word-break: break-word;
+    }
+    .bubble.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .bubble.peer { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .chat-foot { display: flex; gap: 8px; padding: 10px; background: #0f1520; border-top: 1px solid var(--border); }
+    .contact-bar {
+      background: #102a1d; border-bottom: 1px solid #1e4d35; padding: 8px 14px;
+      font-size: 13px; display: flex; align-items: center; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🌊 <span>Driftly</span> <span id="cityTag" class="muted"></span></div>
+    <button class="pill" id="langBtn">EN</button>
+  </header>
+
+  <main>
+    <!-- 1. 漂流瓶 -->
+    <section id="tab-bottle" class="tab-panel active">
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px" data-i18n="throwTitle">🍾 扔一个漂流瓶</div>
+        <textarea id="bottleInput" data-i18n-ph="throwPh" placeholder="写下此刻想说的话，扔进大海..."></textarea>
+        <div class="row">
+          <button class="btn" id="throwBtn" data-i18n="throwBtn">扔出瓶子</button>
+          <button class="btn green" id="pickBtn" data-i18n="pickBtn">捞一个瓶子</button>
+        </div>
+      </div>
+      <div id="pickedBox" class="card" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b id="pickedAuthor"></b>
+          <span id="pickedCity" class="muted"></span>
+        </div>
+        <div id="pickedText" style="font-size:15px;line-height:1.5;margin-bottom:12px"></div>
+        <input type="text" id="replyInput" data-i18n-ph="replyPh" placeholder="写一句回复开启匿名聊天..." />
+        <div class="row">
+          <button class="btn ghost" id="dropBackBtn" data-i18n="dropBack">扔回大海</button>
+          <button class="btn green" id="replyBtn" data-i18n="replyBtn">回复并开聊</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 摇一摇 -->
+    <section id="tab-shake" class="tab-panel">
+      <div class="card shake-box">
+        <div id="shakeIcon" class="shake-icon">📱</div>
+        <h3 style="margin:12px 0 6px" data-i18n="shakeTitle">摇一摇偶遇有缘人</h3>
+        <p class="muted" data-i18n="shakeDesc">晃动手机或点击下方按钮，匹配正在线上的陌生人</p>
+        <button class="btn" id="shakeBtn" style="margin-top:16px" data-i18n="shakeBtn">开始摇一摇</button>
+        <div id="shakeResult" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- 3. 附近的人 -->
+    <section id="tab-nearby" class="tab-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span class="muted" data-i18n="nearbyTip">基于模糊城市位置，保护真实隐私</span>
+        <button class="pill" id="refreshNearbyBtn" data-i18n="refresh">刷新</button>
+      </div>
+      <div id="nearbyList"></div>
+    </section>
+
+    <!-- 4. 消息 -->
+    <section id="tab-rooms" class="tab-panel">
+      <div id="roomsList"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-tab="bottle"><span class="ic">🌊</span><span data-i18n="navBottle">漂流瓶</span></button>
+    <button data-tab="shake"><span class="ic">📱</span><span data-i18n="navShake">摇一摇</span></button>
+    <button data-tab="nearby"><span class="ic">📍</span><span data-i18n="navNearby">附近</span></button>
+    <button data-tab="rooms"><span class="ic">💬</span><span data-i18n="navRooms">消息</span></button>
+  </nav>
+
+  <!-- 聊天室浮层 -->
+  <div id="chatModal">
+    <div class="chat-head">
+      <button class="pill" id="closeChatBtn">← <span data-i18n="back">返回</span></button>
+      <div style="font-weight:600" id="chatTitle">匿名聊天</div>
+      <button class="pill" id="shareContactBtn" data-i18n="exchange">🤝 换名片</button>
+    </div>
+    <div id="contactBar" class="contact-bar" style="display:none"></div>
+    <div id="chatBody" class="chat-body"></div>
+    <div class="chat-foot">
+      <input type="text" id="msgInput" data-i18n-ph="msgPh" placeholder="输入消息..." />
+      <button class="btn" id="sendMsgBtn" style="width:auto;padding:0 18px" data-i18n="send">发送</button>
+    </div>
+  </div>
+
+  <script>
+    const API = "https://driftly-api.zhangbanzhuan.workers.dev";
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const EMOJIS = ["🐬","🦊","🦉","🐳","🦋","🌙","⭐","🌊","🍀","🐱"];
+    let guestId = localStorage.getItem("driftly_uid") || ("g_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("driftly_uid", guestId);
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const ME = {
+      id: tgUser ? String(tgUser.id) : guestId,
+      nickname: tgUser ? (tgUser.first_name || "旅人") : ("旅人" + guestId.slice(-4)),
+      username: tgUser?.username || "",
+      avatar_emoji: EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length]
+    };
+
+    const I18N = {
+      zh: {
+        throwTitle:"🍾 扔一个漂流瓶", throwPh:"写下此刻想说的话，扔进大海...", throwBtn:"扔出瓶子", pickBtn:"捞一个瓶子",
+        replyPh:"写一句回复开启匿名聊天...", dropBack:"扔回大海", replyBtn:"回复并开聊",
+        shakeTitle:"摇一摇偶遇有缘人", shakeDesc:"晃动手机或点击下方按钮，匹配正在线上的陌生人", shakeBtn:"开始摇一摇",
+        nearbyTip:"基于模糊城市位置，保护真实隐私", refresh:"刷新",
+        navBottle:"漂流瓶", navShake:"摇一摇", navNearby:"附近", navRooms:"消息",
+        back:"返回", exchange:"🤝 换名片", msgPh:"输入消息...", send:"发送",
+        sayHi:"打招呼", emptyBottle:"海面暂时空空的，先扔一个吧！", thrown:"瓶子已漂向大海 🌊",
+        noNearby:"附近暂时没有其他人，快邀请朋友体验吧", noRooms:"还没有聊天记录，去捞个瓶子或摇一摇吧",
+        agreedWait:"已同意，等待对方确认", addTG:"加对方 Telegram 好友"
+      },
+      en: {
+        throwTitle:"🍾 Throw a Drift Bottle", throwPh:"Write something and toss it into the sea...", throwBtn:"Throw", pickBtn:"Pick One",
+        replyPh:"Reply to start an anonymous chat...", dropBack:"Toss Back", replyBtn:"Reply & Chat",
+        shakeTitle:"Shake to Meet Someone", shakeDesc:"Shake your phone or tap below to match with someone online", shakeBtn:"Shake Now",
+        nearbyTip:"Fuzzy city-level location for privacy", refresh:"Refresh",
+        navBottle:"Drift", navShake:"Shake", navNearby:"Nearby", navRooms:"Chats",
+        back:"Back", exchange:"🤝 Add Friend", msgPh:"Type a message...", send:"Send",
+        sayHi:"Say Hi", emptyBottle:"The sea is quiet. Throw the first bottle!", thrown:"Bottle tossed into the sea 🌊",
+        noNearby:"No one nearby yet.", noRooms:"No chats yet. Pick a bottle or shake!",
+        agreedWait:"Requested, waiting for peer", addTG:"Open Telegram Profile"
+      }
+    };
+    let lang = localStorage.getItem("driftly_lang") || "zh";
+    const t = k => I18N[lang][k] || k;
+
+    function applyLang() {
+      document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+      document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+      document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中";
+    }
+    document.getElementById("langBtn").onclick = () => {
+      lang = lang === "zh" ? "en" : "zh";
+      localStorage.setItem("driftly_lang", lang);
+      applyLang();
+    };
+    applyLang();
+
+    async function api(path, method = "GET", body = null) {
+      const res = await fetch(API + path, {
+        method,
+        headers: { "Content-Type": "application/json", "X-User-Id": ME.id },
+        body: body ? JSON.stringify(body) : null
+      });
+      return res.json();
+    }
+
+    // 启动同步用户信息与模糊位置
+    api("/api/sync", "POST", { nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji })
+      .then(d => { if (d.city && d.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + d.city; });
+
+    // Tab 切换
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "nearby") loadNearby();
+        if (btn.dataset.tab === "rooms") loadRooms();
+      };
+    });
+
+    // 1. 漂流瓶逻辑
+    let currentBottle = null;
+    document.getElementById("throwBtn").onclick = async () => {
+      const inp = document.getElementById("bottleInput");
+      if (!inp.value.trim()) return;
+      await api("/api/bottles", "POST", { content: inp.value.trim() });
+      inp.value = "";
+      tg?.HapticFeedback?.notificationOccurred("success");
+      alert(t("thrown"));
+    };
+
+    document.getElementById("pickBtn").onclick = async () => {
+      const d = await api("/api/bottles/pick");
+      if (!d.bottle) return alert(t("emptyBottle"));
+      currentBottle = d.bottle;
+      document.getElementById("pickedAuthor").textContent = (d.bottle.avatar_emoji || "🌊") + " " + (d.bottle.nickname || "神秘旅人");
+      document.getElementById("pickedCity").textContent = d.bottle.city || "";
+      document.getElementById("pickedText").textContent = d.bottle.content;
+      document.getElementById("pickedBox").style.display = "block";
+      tg?.HapticFeedback?.impactOccurred("medium");
+    };
+
+    document.getElementById("dropBackBtn").onclick = () => {
+      currentBottle = null;
+      document.getElementById("pickedBox").style.display = "none";
+    };
+
+    document.getElementById("replyBtn").onclick = async () => {
+      if (!currentBottle) return;
+      const reply = document.getElementById("replyInput").value.trim();
+      const d = await api("/api/bottles/reply", "POST", { bottle_id: currentBottle.id, reply });
+      if (d.room_id) {
+        document.getElementById("replyInput").value = "";
+        document.getElementById("pickedBox").style.display = "none";
+        openChat(d.room_id);
+      }
+    };
+
+    // 2. 摇一摇逻辑
+    let shaking = false;
+    async function doShake() {
+      if (shaking) return;
+      shaking = true;
+      const ic = document.getElementById("shakeIcon");
+      ic.classList.add("shaking");
+      tg?.HapticFeedback?.impactOccurred("heavy");
+      const d = await api("/api/shake", "POST");
+      setTimeout(() => {
+        ic.classList.remove("shaking");
+        shaking = false;
+        const box = document.getElementById("shakeResult");
+        if (!d.matched) {
+          box.innerHTML = `<p class="muted">${t("noNearby")}</p>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="user-item" onclick="openChat('${d.room_id}')">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">${d.matched.avatar_emoji || "🌊"}</div>
+              <div style="text-align:left"><b>${d.matched.nickname}</b><div class="muted">${d.matched.city || ""}</div></div>
+            </div>
+            <button class="pill" style="background:var(--green);border:none">${t("sayHi")}</button>
+          </div>`;
+      }, 700);
+    }
+    document.getElementById("shakeBtn").onclick = doShake;
+    window.addEventListener("devicemotion", e => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      if (Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z) > 28 && document.getElementById("tab-shake").classList.contains("active")) {
+        doShake();
+      }
+    });
+
+    // 3. 附近的人
+    async function loadNearby() {
+      const box = document.getElementById("nearbyList");
+      const d = await api("/api/nearby");
+      if (!d.users?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noNearby")}</p>`; return; }
+      box.innerHTML = d.users.map(u => `
+        <div class="user-item">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="avatar">${u.avatar_emoji || "🌊"}</div>
+            <div><b>${u.nickname}</b><div class="muted">${u.city || ""} ${u.distance_km ? "· " + u.distance_km + "km" : ""}</div></div>
+          </div>
+          <button class="pill" style="background:var(--accent);border:none" onclick="startNearbyChat('${u.tg_id}')">${t("sayHi")}</button>
+        </div>`).join("");
+    }
+    document.getElementById("refreshNearbyBtn").onclick = loadNearby;
+    window.startNearbyChat = async target_id => {
+      const d = await api("/api/rooms/open", "POST", { target_id });
+      if (d.room_id) openChat(d.room_id);
+    };
+
+    // 4. 聊天室列表与对话
+    async function loadRooms() {
+      const box = document.getElementById("roomsList");
+      const d = await api("/api/rooms");
+      if (!d.rooms?.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noRooms")}</p>`; return; }
+      box.innerHTML = d.rooms.map(r => `
+        <div class="room-item" onclick="openChat('${r.id}')">
+          <div style="display:flex;align-items:center;gap:10px;overflow:hidden">
+            <div class="avatar">${r.peer_avatar || "🌊"}</div>
+            <div style="overflow:hidden">
+              <b>${r.peer_name || "神秘旅人"}</b>
+              <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px">${r.last_msg || "..."}</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </div>`).join("");
+    }
+
+    let activeRoom = null, pollTimer = null;
+    window.openChat = async roomId => {
+      activeRoom = roomId;
+      document.getElementById("chatModal").classList.add("open");
+      await fetchMessages();
+      clearInterval(pollTimer);
+      pollTimer = setInterval(fetchMessages, 3000);
+    };
+
+    document.getElementById("closeChatBtn").onclick = () => {
+      document.getElementById("chatModal").classList.remove("open");
+      clearInterval(pollTimer);
+      activeRoom = null;
+      loadRooms();
+    };
+
+    async function fetchMessages() {
+      if (!activeRoom) return;
+      const d = await api(`/api/rooms/${activeRoom}/messages`);
+      document.getElementById("chatTitle").textContent = (d.peer?.avatar_emoji || "🌊") + " " + (d.peer?.nickname || "");
+      const bar = document.getElementById("contactBar");
+      if (d.both_agreed && d.peer?.username) {
+        bar.style.display = "flex";
+        bar.innerHTML = `<span>🎉 @${d.peer.username}</span><button class="pill" style="background:var(--green);border:none" onclick="openTG('${d.peer.username}')">${t("addTG")}</button>`;
+      } else if (d.my_agreed) {
+        bar.style.display = "flex";
+        bar.innerHTML = `<span class="muted">⏳ ${t("agreedWait")}</span>`;
+      } else {
+        bar.style.display = "none";
+      }
+      const body = document.getElementById("chatBody");
+      body.innerHTML = (d.messages || []).map(m =>
+        `<div class="bubble ${m.sender_id === ME.id ? "me" : "peer"}">${m.content.replace(/</g, "&lt;")}</div>`
+      ).join("");
+      body.scrollTop = body.scrollHeight;
+    }
+
+    window.openTG = username => {
+      const link = "https://t.me/" + username;
+      tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank");
+    };
+
+    document.getElementById("sendMsgBtn").onclick = async () => {
+      const inp = document.getElementById("msgInput");
+      if (!inp.value.trim() || !activeRoom) return;
+      const txt = inp.value.trim();
+      inp.value = "";
+      await api(`/api/rooms/${activeRoom}/messages`, "POST", { content: txt });
+      fetchMessages();
+    };
+
+    document.getElementById("shareContactBtn").onclick = async () => {
+      if (!activeRoom) return;
+      await api(`/api/rooms/${activeRoom}/share`, "POST");
+      tg?.HapticFeedback?.notificationOccurred("success");
+      fetchMessages();
+    };
+  </script>
+</body>
+</html>

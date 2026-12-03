@@ -1,0 +1,8 @@
+name = "driftly-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "driftly-db"
+database_id = "9f8c39d6-4f8c-4a15-9069-c378c03cff80"
