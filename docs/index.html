@@ -256,6 +256,11 @@
       <div id="vipStatusText" class="muted" style="margin-bottom:12px"></div>
       <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_7d')" data-i18n="vip7">⭐ 50 Stars · 7 天体验</button>
       <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_30d')" data-i18n="vip30">⭐ 100 Stars · 30 天超值</button>
+      <div style="margin:12px 0;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px" data-i18n="inviteTitle">🎁 邀请好友，双方各得 +5 次</div>
+        <div class="muted" id="inviteStats" style="margin-bottom:8px"></div>
+        <button class="btn green" id="copyInviteBtn" data-i18n="inviteBtn">复制专属邀请链接</button>
+      </div>
       <button class="btn ghost" onclick="closeModal('vipModal')" data-i18n="cancel">关闭</button>
     </div>
   </div>
@@ -295,6 +300,11 @@
     const cachedProfile = LS.get("driftly_profile", {});
     let localReads = LS.get("driftly_reads", {});
     let localBlocks = LS.get("driftly_blocks", []);
+
+
+    const rawStart = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("startapp") || "";
+    const inviterRef = rawStart.startsWith("ref_") ? rawStart.slice(4) : "";
+    let invitedCount = 0;
 
     const ME = {
       id: tgUser ? String(tgUser.id) : guestId,
@@ -424,8 +434,10 @@
     async function syncMe(force = false) {
       if (document.hidden && !force) return;
       const { data } = await api("/api/sync", "POST", {
-        nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji
+        nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji, ref: inviterRef
       });
+      if (data && typeof data.invited_count === "number") invitedCount = data.invited_count;
+      if (data && data.referral_rewarded) alert(t("inviteRewarded"));
       if (data && data.profile) {
         Object.assign(ME, data.profile);
         LS.set("driftly_profile", { nickname: ME.nickname, avatar_emoji: ME.avatar_emoji, gender: ME.gender, city: ME.city });
