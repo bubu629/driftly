@@ -292,12 +292,20 @@
     localStorage.setItem("driftly_uid", guestId);
     const tgUser = tg?.initDataUnsafe?.user;
 
+    const LS = {
+      get: (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    };
+    const cachedProfile = LS.get("driftly_profile", {});
+    let localReads = LS.get("driftly_reads", {});
+    let localBlocks = LS.get("driftly_blocks", []);
+
     const ME = {
       id: tgUser ? String(tgUser.id) : guestId,
-      nickname: tgUser ? (tgUser.first_name || "旅人") : ("旅人" + guestId.slice(-4)),
+      nickname: cachedProfile.nickname || (tgUser ? (tgUser.first_name || "旅人") : ("旅人" + guestId.slice(-4))),
       username: tgUser?.username || "",
-      avatar_emoji: EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length],
-      gender: "secret",
+      avatar_emoji: cachedProfile.avatar_emoji || EMOJIS[Math.abs(guestId.charCodeAt(2)) % EMOJIS.length],
+      gender: cachedProfile.gender || "secret",
       is_vip: false,
       vip_until: 0,
       picks_left: 3,
@@ -384,12 +392,14 @@
       }
     }
 
-    async function syncMe() {
+    async function syncMe(force = false) {
+      if (document.hidden && !force) return;
       const { data } = await api("/api/sync", "POST", {
         nickname: ME.nickname, username: ME.username, avatar_emoji: ME.avatar_emoji
       });
       if (data.profile) {
         Object.assign(ME, data.profile);
+        LS.set("driftly_profile", { nickname: ME.nickname, avatar_emoji: ME.avatar_emoji, gender: ME.gender, city: ME.city });
         if (ME.city && ME.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + ME.city;
         renderQuota();
       }
@@ -424,6 +434,7 @@
       const nickname = document.getElementById("editNick").value.trim() || ME.nickname;
       await api("/api/profile", "POST", { nickname, avatar_emoji: selectedAvatar, gender: selectedGender });
       ME.nickname = nickname; ME.avatar_emoji = selectedAvatar; ME.gender = selectedGender;
+      LS.set("driftly_profile", { nickname, avatar_emoji: selectedAvatar, gender: selectedGender, city: ME.city });
       renderQuota();
       closeModal("profileModal");
       tg?.HapticFeedback?.notificationOccurred("success");
@@ -587,7 +598,11 @@
     async function loadRooms() {
       const box = document.getElementById("roomsList");
       const { data } = await api("/api/rooms");
-      const rooms = data.rooms || [];
+      const rooms = (data.rooms || []).filter(r => !localBlocks.includes(r.peer_id)).map(r => {
+        const lastRead = localReads[r.id] || 0;
+        const hasNew = (r.updated_at || 0) > lastRead && r.unread_count > 0;
+        return { ...r, unread_count: hasNew ? r.unread_count : 0 };
+      });
       const total = rooms.reduce((s, r) => s + (r.unread_count || 0), 0);
       updateUnreadBadge(total);
       if (!rooms.length) { box.innerHTML = `<p class="muted" style="text-align:center">${t("noRooms")}</p>`; return; }
@@ -609,7 +624,7 @@
     window.openChat = async roomId => {
       activeRoom = roomId;
       document.getElementById("chatModal").classList.add("open");
-      await fetchMessages();
+      await fetchMessages(true);
       clearInterval(pollTimer);
       pollTimer = setInterval(fetchMessages, 3000);
     };
@@ -619,9 +634,20 @@
       activeRoom = null; activePeerId = null;
       loadRooms();
     };
-    async function fetchMessages() {
-      if (!activeRoom) return;
-      const { data } = await api(`/api/rooms/${activeRoom}/messages`);
+    function renderBubbles(list) {
+      const body = document.getElementById("chatBody");
+      body.innerHTML = list.map(m =>
+        `<div class="bubble ${m.sender_id === ME.id ? "me" : "peer"}">${esc(m.content)}</div>`
+      ).join("");
+      body.scrollTop = body.scrollHeight;
+    }
+    async function fetchMessages(force = false) {
+      if (!activeRoom || (document.hidden && !force)) return;
+      const cacheKey = "driftly_msgs_" + activeRoom;
+      let cached = LS.get(cacheKey, []);
+      if (cached.length && force) renderBubbles(cached);
+      const lastId = cached.length ? cached[cached.length - 1].id : 0;
+      const { data } = await api(`/api/rooms/${activeRoom}/messages?after_id=${lastId}`);
       activePeerId = data.peer?.tg_id || null;
       document.getElementById("chatTitle").textContent =
         `${data.peer?.avatar_emoji || "🌊"} ${data.peer?.nickname || ""} ${GENDER_ICON[data.peer?.gender] || ""}`;
@@ -635,11 +661,15 @@
       } else {
         bar.style.display = "none";
       }
-      const body = document.getElementById("chatBody");
-      body.innerHTML = (data.messages || []).map(m =>
-        `<div class="bubble ${m.sender_id === ME.id ? "me" : "peer"}">${esc(m.content)}</div>`
-      ).join("");
-      body.scrollTop = body.scrollHeight;
+      const incoming = data.messages || [];
+      if (incoming.length) {
+        const seen = new Set(cached.map(x => x.id));
+        cached = [...cached, ...incoming.filter(x => !seen.has(x.id))].slice(-100);
+        LS.set(cacheKey, cached);
+      }
+      renderBubbles(cached);
+      localReads[activeRoom] = Date.now();
+      LS.set("driftly_reads", localReads);
     }
     window.openTG = u => {
       const link = "https://t.me/" + u;
@@ -663,12 +693,14 @@
     document.getElementById("safetyBtn").onclick = () => { if (activePeerId) openModal("safetyModal"); };
     document.getElementById("doBlockBtn").onclick = async () => {
       if (!activePeerId) return;
+      if (!localBlocks.includes(activePeerId)) { localBlocks.push(activePeerId); LS.set("driftly_blocks", localBlocks); }
       await api("/api/block", "POST", { target_id: activePeerId });
       closeModal("safetyModal");
       document.getElementById("closeChatBtn").click();
     };
     document.getElementById("doReportBtn").onclick = async () => {
       if (!activePeerId) return;
+      if (!localBlocks.includes(activePeerId)) { localBlocks.push(activePeerId); LS.set("driftly_blocks", localBlocks); }
       await api("/api/report", "POST", { target_id: activePeerId, reason: "用户举报" });
       closeModal("safetyModal");
       document.getElementById("closeChatBtn").click();
@@ -676,8 +708,12 @@
     };
 
     applyLang();
-    syncMe();
-    setInterval(syncMe, 15000);
+    if (cachedProfile.city && cachedProfile.city !== "Unknown") document.getElementById("cityTag").textContent = "· " + cachedProfile.city;
+    syncMe(true);
+    setInterval(() => syncMe(false), 15000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { syncMe(true); if (activeRoom) fetchMessages(true); }
+    });
   </script>
 </body>
 </html>
