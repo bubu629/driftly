@@ -393,20 +393,7 @@
     }
 
 
-    document.getElementById("shareAppBtn").onclick = async () => {
-      const appUrl = "https://t.me/driftlybot/app";
-      const text = t("shareText");
-      const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(appUrl) + "&text=" + encodeURIComponent(text);
-      if (tg && tg.openTelegramLink) {
-        tg.openTelegramLink(tgShareUrl);
-        return;
-      }
-      if (navigator.share) {
-        try { await navigator.share({ title: "Driftly · 漂遇", text, url: appUrl }); return; } catch {}
-      }
-      try { await navigator.clipboard.writeText(text + " " + appUrl); } catch {}
-      alert(t("copiedTip") + "\n" + appUrl);
-    };
+    
 
     document.getElementById("langBtn").onclick = () => {
       lang = lang === "zh" ? "en" : "zh";
@@ -784,5 +771,78 @@
 })();
 
 </script>
+
+<script>
+(function() {
+  function bindShareBtn() {
+    const btn = document.getElementById("shareAppBtn");
+    if (!btn || btn.dataset.robustShare) return;
+    btn.dataset.robustShare = "1";
+    btn.addEventListener("click", async function(e) {
+      e.preventDefault();
+      const uid = (typeof ME !== "undefined" && ME && ME.id) ? ME.id : "";
+      const appUrl = uid
+        ? "https://t.me/driftlybot/app?startapp=ref_" + encodeURIComponent(uid)
+        : "https://t.me/driftlybot/app";
+      const isEn = document.documentElement.lang === "en" || (typeof lang !== "undefined" && lang === "en");
+      const text = isEn
+        ? "🌊 Anonymous drift bottles & shake-to-match in Telegram. Try Driftly:"
+        : "🌊 匿名漂流瓶 + 摇一摇偶遇，双向同意才解锁好友，快来试试 Driftly：";
+
+      const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(appUrl) + "&text=" + encodeURIComponent(text);
+
+      // 1. 优先调起 Telegram 原生转发面板
+      if (tgApp && typeof tgApp.openTelegramLink === "function") {
+        try {
+          tgApp.openTelegramLink(tgShareUrl);
+          return;
+        } catch (err) {}
+      }
+
+      // 2. 其次尝试系统原生分享
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Driftly · 漂遇", text: text, url: appUrl });
+          return;
+        } catch (err) {}
+      }
+
+      // 3. 兜底复制并强制给出视觉反馈
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text + " " + appUrl);
+          copied = true;
+        }
+      } catch (err) {}
+
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = text + " " + appUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        try { copied = document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      const msg = isEn
+        ? (copied ? "Share link copied! Paste it to a friend:\n" : "Copy this link to share:\n") + appUrl
+        : (copied ? "分享链接已复制，快发给好友吧！\n" : "请长按复制下方链接分享：\n") + appUrl;
+      if (tgApp && typeof tgApp.showAlert === "function") {
+        tgApp.showAlert(msg);
+      } else {
+        alert(msg);
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindShareBtn);
+  } else {
+    bindShareBtn();
+  }
+})();
+</script>
+
 </body>
 </html>
