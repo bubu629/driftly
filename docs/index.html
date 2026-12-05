@@ -252,7 +252,7 @@
   <div id="vipModal" class="modal-mask">
     <div class="modal-box">
       <h3 style="margin:0 0 6px;color:#fbbf24">👑 Driftly VIP</h3>
-      <p class="muted" style="margin:0 0 14px" data-i18n="vipDesc">解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。</p>
+      <p class="muted" style="margin:0 0 14px" data-i18n="vipDesc">解锁按性别精准筛选（女生 / 男生）与专属尊贵标识。</p>
       <div id="vipStatusText" class="muted" style="margin-bottom:12px"></div>
       <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_7d')" data-i18n="vip7">⭐ 50 Stars · 7 天体验</button>
       <button class="btn gold" style="margin-bottom:10px" onclick="buyVip('vip_30d')" data-i18n="vip30">⭐ 100 Stars · 30 天超值</button>
@@ -336,13 +336,13 @@
         noNearby:"附近暂时没有符合条件的人", noRooms:"还没有聊天记录，去捞个瓶子或摇一摇吧",
         agreedWait:"已同意，等待对方确认", addTG:"加对方 Telegram 好友",
         editProfile:"编辑个人资料", nickLabel:"匿名昵称", genderLabel:"我的性别", avatarLabel:"选择头像",
-        cancel:"取消", save:"保存", vipDesc:"解锁无限次捞瓶子、无限次摇一摇，以及按性别精准筛选。",
+        cancel:"取消", save:"保存", vipDesc:"解锁按性别精准筛选（女生 / 男生）与专属尊贵标识。",
         safetyTitle:"安全与举报", safetyDesc:"拉黑后双方将不再互相可见，也无法继续发消息。",
         blockBtn:"🚫 拉黑对方", reportBtn:"🚨 举报并拉黑",
         mood_chat:"💬 闲聊", mood_confess:"🌙 树洞", mood_wish:"⭐ 许愿", mood_music:"🎵 分享",
         pMale:"♂ 男生", pFemale:"♀ 女生", pSecret:"🔒 保密",
         vip7:"⭐ 50 Stars · 7 天体验", vip30:"⭐ 100 Stars · 30 天超值",
-        shareBtn:"分享", shareText:"🌊 匿名漂流瓶 + 摇一摇偶遇，双向同意才解锁好友，快来试试 Driftly：", copiedTip:"分享链接已复制，快发给好友或群组吧！", vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前为免费体验版（每日限 3 次捞瓶子 / 3 次摇一摇）", vipExpTip:"当前 VIP 有效期至："
+        shareBtn:"分享", shareText:"🌊 匿名漂流瓶 + 摇一摇偶遇，双向同意才解锁好友，快来试试 Driftly：", copiedTip:"分享链接已复制，快发给好友或群组吧！", vipUnlimited:"👑 VIP 无限", vipFreeTip:"当前捞瓶子与摇一摇已全员免费无限次开放", vipExpTip:"当前 VIP 有效期至："
       },
       en: {
         inviteTitle: "🎁 Invite Friends, Get +5 Each",
@@ -360,13 +360,13 @@
         noNearby:"No matching people nearby yet.", noRooms:"No chats yet. Pick a bottle or shake!",
         agreedWait:"Requested, waiting for peer", addTG:"Open Telegram Profile",
         editProfile:"Edit Profile", nickLabel:"Nickname", genderLabel:"Gender", avatarLabel:"Avatar",
-        cancel:"Cancel", save:"Save", vipDesc:"Unlock unlimited picks, shakes, and gender filtering.",
+        cancel:"Cancel", save:"Save", vipDesc:"Unlock gender filtering (Female / Male) and VIP badge.",
         safetyTitle:"Safety & Report", safetyDesc:"Blocked users can no longer see or message you.",
         blockBtn:"🚫 Block User", reportBtn:"🚨 Report & Block",
         mood_chat:"💬 Chat", mood_confess:"🌙 Secret", mood_wish:"⭐ Wish", mood_music:"🎵 Share",
         pMale:"♂ Male", pFemale:"♀ Female", pSecret:"🔒 Secret",
         vip7:"⭐ 50 Stars · 7 Days", vip30:"⭐ 100 Stars · 30 Days",
-        shareBtn:"Share", shareText:"🌊 Anonymous drift bottles & shake-to-match in Telegram. Try Driftly:", copiedTip:"Share link copied! Paste it to a friend or group.", vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Free plan (3 picks & 3 shakes per day)", vipExpTip:"VIP valid until: "
+        shareBtn:"Share", shareText:"🌊 Anonymous drift bottles & shake-to-match in Telegram. Try Driftly:", copiedTip:"Share link copied! Paste it to a friend or group.", vipUnlimited:"👑 VIP Unlimited", vipFreeTip:"Picks & shakes are now free and unlimited for everyone", vipExpTip:"VIP valid until: "
       }
     };
 
@@ -377,8 +377,8 @@
     const esc = s => String(s || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     function renderQuota() {
-      const vipLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日剩余 ${ME.picks_left} 次` : `${ME.picks_left} left today`);
-      const shakeLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? `今日免费摇一摇剩余 ${ME.shakes_left} 次` : `${ME.shakes_left} free shakes left today`);
+      const vipLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? "🌊 无限畅玩" : "🌊 Unlimited");
+      const shakeLabel = ME.is_vip ? t("vipUnlimited") : (lang === "zh" ? "📱 无限次摇一摇" : "📱 Unlimited Shakes");
       document.getElementById("pickQuota").textContent = vipLabel;
       document.getElementById("shakeQuota").textContent = shakeLabel;
       document.getElementById("profileBtn").textContent = ME.avatar_emoji || "🌊";
